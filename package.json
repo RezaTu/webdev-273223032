@@ -7,7 +7,8 @@
     "doc": "docs"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "node src/server.js",
+    "test": "node --test",
     "mcp": "node mcp-server/server.js"
   },
   "repository": {
@@ -20,5 +21,8 @@
   "bugs": {
     "url": "https://github.com/RezaTu/webdev-273223032/issues"
   },
-  "homepage": "https://github.com/RezaTu/webdev-273223032#readme"
+  "homepage": "https://github.com/RezaTu/webdev-273223032#readme",
+  "dependencies": {
+    "bcryptjs": "^3.0.3"
+  }
 }
