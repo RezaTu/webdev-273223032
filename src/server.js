@@ -6,6 +6,8 @@ import { randomBytes } from 'node:crypto';
 import { initializeDatabase } from './data/database.js';
 import { configureSeededStudentPassword } from './services/authService.js';
 import { handleAuthRequest } from './routes/auth.js';
+import { handleMembershipRequest } from './routes/membership.js';
+import { handleGroupRequest } from './routes/groups.js';
 
 const styles = readFileSync(join(dirname(fileURLToPath(import.meta.url)), 'public/styles.css'));
 
@@ -36,6 +38,8 @@ export function createAppServer({
       }
 
       if (await handleAuthRequest(request, response, database, sessionSecret)) return;
+      if (handleGroupRequest(request, response, database, sessionSecret)) return;
+      if (handleMembershipRequest(request, response, database, sessionSecret)) return;
 
       response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       response.end('Not found.');
