@@ -21,3 +21,19 @@ export function setPasswordHash(database, email, passwordHash) {
     WHERE lower(email) = lower(?) AND password_hash IS NULL
   `).run(passwordHash, email);
 }
+
+export function findByGoogleId(database, googleId) {
+  return database.prepare(`
+    SELECT id, email, google_id, email_verified
+    FROM users
+    WHERE google_id = ?
+  `).get(googleId) ?? null;
+}
+
+export function linkGoogleAccount(database, userId, googleId) {
+  return database.prepare(`
+    UPDATE users
+    SET google_id = ?, email_verified = 1
+    WHERE id = ?
+  `).run(googleId, userId);
+}

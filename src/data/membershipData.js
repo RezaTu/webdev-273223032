@@ -51,3 +51,59 @@ export function deleteMembership(database, membershipId) {
     WHERE id = ?
   `).run(membershipId);
 }
+
+export function findOpenGroups(database) {
+  return database.prepare(`
+    SELECT
+      g.id,
+      g.title,
+      g.course_code,
+      g.description,
+      g.capacity,
+      COUNT(m.id) AS member_count
+    FROM groups g
+    LEFT JOIN memberships m ON m.group_id = g.id
+    GROUP BY g.id, g.title, g.course_code, g.description, g.capacity
+    HAVING COUNT(m.id) < g.capacity
+    ORDER BY g.course_code, g.title
+  `).all().map((group) => ({
+    id: group.id,
+    title: group.title,
+    course_code: group.course_code,
+    description: group.description,
+    member_count: group.member_count,
+    remaining_spots: group.capacity - group.member_count,
+  }));
+}
+
+export function findUpcomingSessions(database, userId) {
+  return database.prepare(`
+    SELECT
+      s.id,
+      s.title,
+      s.starts_at,
+      s.place,
+      g.title AS group_name
+    FROM memberships m
+    JOIN groups g ON g.id = m.group_id
+    JOIN sessions s ON s.group_id = g.id
+    WHERE m.user_id = ?
+      AND julianday(s.starts_at) > julianday('now')
+    ORDER BY julianday(s.starts_at), s.id
+  `).all(userId);
+}
+
+export function updateGroupTitle(database, groupId, title) {
+  return database.prepare(`
+    UPDATE groups
+    SET title = ?
+    WHERE id = ?
+  `).run(title, groupId);
+}
+
+export function insertSession(database, groupId, title, startsAt, place) {
+  return database.prepare(`
+    INSERT INTO sessions (group_id, title, starts_at, place)
+    VALUES (?, ?, ?, ?)
+  `).run(groupId, title, startsAt, place);
+}

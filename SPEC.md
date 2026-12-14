@@ -60,8 +60,14 @@ Study groups & group detail (/groups and /groups/:id): Browse/join open groups, 
 The 4-state UI checklist lives in docs/UI.md
 
 ## Architecture
-<!-- Exercise 3. One request traced through every layer, naming the file for each one,
-     plus one place where your own code does not match this layering. -->
+One request, `POST /api/groups/:id/membership` (and `PATCH /api/groups/:id/membership/preferences`), through every layer:
+1. Route (`src/routes/membership.js` and `src/routes/auth.js`): authenticates the session (`401` when unauthenticated), parses the request, calls `src/services/membershipService.js`, and returns the HTTP response.
+2. Service (`src/services/membershipService.js`): enforces membership rules, preferences, leave, and owner removal (`403` when forbidden).
+3. Data (`src/data/membershipData.js` and `migrations/002_membership_status_preferences.sql`): executes SQL queries against `memberships` with `muted` (`INTEGER NOT NULL DEFAULT 0`, constrained to `0` or `1`).
+4. Browser (`src/views/group.html`): holds UI state and makes the `fetch` / REST calls for `/groups/:id` directly in the page script.
+
+Where this codebase does not match its own layering:
+- `src/views/group.html` keeps UI state and REST calls inline instead of separating them into dedicated client modules, which I kept as-is to avoid extra files in Slice 2.
 
 ## Acceptance criteria
 [AC-1] A signed-in student who opens /sessions sees only future study sessions belonging to groups where they have a row in memberships.
@@ -87,11 +93,18 @@ The 4-state UI checklist lives in docs/UI.md
 
 [AC-11] Deleting one session row directly in the database and reloading /sessions removes that session from the screen.
 
+### Slice 2: Membership Status & Preferences
+- [AC-12] A signed-in student who joins an open study group with available capacity gets a row in `memberships` with their user ID, group ID, and default status/preference values, and sees their membership status on `/groups/:id`.
+- [AC-13] A signed-in student who is already a member of a group and submits a duplicate join receives HTTP 409, while updating a valid membership preference updates `memberships` without creating duplicate rows.
+- [AC-14] An unauthenticated request to read or update membership status/preferences returns HTTP 401; a signed-in non-member or non-owner acting on a restricted membership/owner action receives HTTP 403 and no database row is created or altered.
+- [AC-15] A signed-in student who leaves a group has their `memberships` row deleted, and subsequent preference updates for that group are refused with HTTP 403 or 404 without changing the database.
+
 ## Traceability
 <!-- Filled in from Exercise 3 onward: each AC id, and the test that names it. -->
-| Criterion | Test |
-| --- | --- |
-| AC-1 |  |
+| AC-12 |  |
+| AC-13 |  |
+| AC-14 |  |
+| AC-15 |  |
 
 ## Spec vs result
 <!-- After the agent builds the slice: which criteria passed, which it missed or reinterpreted, and what you changed in this spec because of it. -->

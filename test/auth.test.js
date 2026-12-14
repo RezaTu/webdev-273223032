@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 import { initializeDatabase } from '../src/data/database.js';
 import { createAppServer } from '../src/server.js';
+import { createSessionCookie, linkGoogleIdentity } from '../src/services/authService.js';
 
 const servers = [];
 const databases = [];
@@ -31,7 +32,7 @@ test('AC-9 unauthenticated browser and API requests redirect or return 401 witho
   assert.deepEqual(body, { error: 'Unauthorized' });
 });
 
-test('valid local credentials set an HTTP-only session cookie and redirect to sessions', async () => {
+test('AC-10 valid local credentials set an HTTP-only cookie and seeded sessions remain available', async () => {
   const { baseUrl } = await startTestServer();
 
   const response = await fetch(`${baseUrl}/login`, {
@@ -56,7 +57,11 @@ test('valid local credentials set an HTTP-only session cookie and redirect to se
     headers: { Cookie: cookie.split(';', 1)[0] },
     redirect: 'manual',
   });
-  assert.equal(authenticatedResponse.status, 404);
+  assert.equal(authenticatedResponse.status, 200);
+  const page = await authenticatedResponse.text();
+  assert.match(page, /Dynamic Programming Review/);
+  assert.match(page, /Library Room 204/);
+  assert.match(page, /Algorithms Exam Prep/);
 });
 
 test('invalid local credentials receive a generic error without a session cookie', async () => {
@@ -88,6 +93,76 @@ test('the login form is rendered with labelled email and password inputs', async
   assert.match(page, /name="password"/);
 });
 
+test('AC-6 Google sign-in links a verified matching email to the existing local account', () => {
+  const database = initializeDatabase(':memory:');
+  try {
+    const countBefore = database.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+    const linked = linkGoogleIdentity(database, {
+      googleId: 'google-student-123',
+      email: 'student@example.com',
+      emailVerified: true,
+    });
+    const countAfter = database.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+
+    assert.equal(linked.id, 1);
+    assert.equal(countAfter, countBefore);
+    assert.equal(
+      database.prepare('SELECT google_id FROM users WHERE id = 1').get().google_id,
+      'google-student-123',
+    );
+
+    assert.equal(
+      linkGoogleIdentity(database, {
+        googleId: 'google-student-123',
+        email: 'changed@example.com',
+        emailVerified: true,
+      }).id,
+      1,
+    );
+  } finally {
+    database.close();
+  }
+});
+
+test('AC-6 Google sign-in rejects an unverified provider email', () => {
+  const database = initializeDatabase(':memory:');
+  try {
+    const countBefore = database.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+    const linked = linkGoogleIdentity(database, {
+      googleId: 'unverified-google-user',
+      email: 'student@example.com',
+      emailVerified: false,
+    });
+    assert.equal(linked, null);
+    assert.equal(
+      database.prepare('SELECT COUNT(*) AS count FROM users').get().count,
+      countBefore,
+    );
+  } finally {
+    database.close();
+  }
+});
+
+test('AC-11 deleting a session directly removes it from /sessions and the API', async () => {
+  const { baseUrl, database } = await startTestServer();
+  const cookie = createSessionCookie(1, 'test-session-secret');
+
+  database.prepare('DELETE FROM sessions WHERE id = 1').run();
+
+  const pageResponse = await fetch(`${baseUrl}/sessions`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(pageResponse.status, 200);
+  assert.doesNotMatch(await pageResponse.text(), /Dynamic Programming Review/);
+
+  const apiResponse = await fetch(`${baseUrl}/api/sessions`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(apiResponse.status, 200);
+  const body = await apiResponse.json();
+  assert.equal(body.sessions.some((session) => session.id === 1), false);
+});
+
 async function startTestServer() {
   const database = initializeDatabase(':memory:');
   const server = createAppServer({
@@ -103,5 +178,8 @@ async function startTestServer() {
     server.listen(0, '127.0.0.1', resolve);
   });
 
-  return { baseUrl: `http://127.0.0.1:${server.address().port}` };
+  return {
+    baseUrl: `http://127.0.0.1:${server.address().port}`,
+    database,
+  };
 }

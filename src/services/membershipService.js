@@ -6,6 +6,10 @@ import {
   updateMutedPreference,
   deleteMembership,
   findGroupDetails,
+  findOpenGroups,
+  findUpcomingSessions,
+  updateGroupTitle,
+  insertSession,
 } from '../data/membershipData.js';
 
 export class ConflictError extends Error {
@@ -125,4 +129,45 @@ export function getGroupDetails(database, groupId) {
   const group = findGroupDetails(database, groupId);
   if (!group) throw new NotFoundError('Group not found.');
   return group;
+}
+
+export function listOpenGroups(database) {
+  return findOpenGroups(database);
+}
+
+export function getMyUpcomingSessions(database, userId) {
+  return findUpcomingSessions(database, userId);
+}
+
+export function editGroup(database, ownerUserId, groupId, title) {
+  const group = findGroup(database, groupId);
+  if (!group) throw new NotFoundError('Group not found.');
+  if (group.owner_id !== ownerUserId) {
+    throw new ForbiddenError('Only the group owner can edit the group.');
+  }
+  if (typeof title !== 'string' || title.trim().length === 0) {
+    throw new ValidationError('title is required.');
+  }
+  updateGroupTitle(database, groupId, title.trim());
+  return { title: title.trim() };
+}
+
+export function scheduleSession(database, ownerUserId, groupId, input) {
+  const group = findGroup(database, groupId);
+  if (!group) throw new NotFoundError('Group not found.');
+  if (group.owner_id !== ownerUserId) {
+    throw new ForbiddenError('Only the group owner can schedule sessions.');
+  }
+  const title = typeof input?.title === 'string' ? input.title.trim() : '';
+  const startsAt = typeof input?.startsAt === 'string' ? input.startsAt.trim() : '';
+  const place = typeof input?.place === 'string' ? input.place.trim() : '';
+  if (!title || !startsAt || !place) {
+    throw new ValidationError('title, startsAt, and place are required.');
+  }
+  const parsed = new Date(startsAt);
+  if (!Number.isFinite(parsed.getTime())) {
+    throw new ValidationError('startsAt must be a valid date.');
+  }
+  const result = insertSession(database, groupId, title, startsAt, place);
+  return { id: Number(result.lastInsertRowid), title, startsAt, place };
 }

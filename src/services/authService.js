@@ -1,6 +1,12 @@
 import bcrypt from 'bcryptjs';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { findByEmail, setPasswordHash } from '../data/userData.js';
+import {
+  findByEmail,
+  findById,
+  findByGoogleId,
+  linkGoogleAccount,
+  setPasswordHash,
+} from '../data/userData.js';
 
 const seededStudentEmail = 'student@example.com';
 const sessionCookieName = 'study_session';
@@ -56,6 +62,90 @@ export function getSessionUserId(cookieHeader, secret) {
   if (!Number.isSafeInteger(userId) || userId < 1) return null;
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return null;
   return userId;
+}
+
+export function linkGoogleIdentity(database, profile) {
+  if (!profile || typeof profile.googleId !== 'string'
+    || profile.googleId.trim().length === 0) {
+    return null;
+  }
+
+  const byGoogleId = findByGoogleId(database, profile.googleId.trim());
+  if (byGoogleId) return { id: byGoogleId.id, email: byGoogleId.email };
+
+  if (profile.emailVerified !== true || typeof profile.email !== 'string') {
+    return null;
+  }
+
+  const byEmail = findByEmail(database, profile.email.trim());
+  if (!byEmail) {
+    const insert = database.prepare(`
+      INSERT INTO users (email, password_hash, google_id, email_verified)
+      VALUES (?, NULL, ?, 1)
+    `).run(profile.email.trim(), profile.googleId.trim());
+    return { id: Number(insert.lastInsertRowid), email: profile.email.trim() };
+  }
+
+  linkGoogleAccount(database, byEmail.id, profile.googleId.trim());
+  return { id: byEmail.id, email: byEmail.email };
+}
+
+export async function completeGoogleSignIn(
+  database,
+  code,
+  redirectUri,
+  fetchImpl = globalThis.fetch,
+) {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
+  if (!clientId || !clientSecret) return null;
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const tokenResponse = await fetchImpl(
+      'https://oauth2.googleapis.com/token',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          code,
+          client_id: clientId,
+          client_secret: clientSecret,
+          redirect_uri: redirectUri,
+          grant_type: 'authorization_code',
+        }),
+        signal: controller.signal,
+      },
+    );
+    if (!tokenResponse.ok) return null;
+
+    const tokens = await tokenResponse.json();
+    const profileResponse = await fetchImpl(
+      'https://openidconnect.googleapis.com/v1/userinfo',
+      {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
+        signal: controller.signal,
+      },
+    );
+    if (!profileResponse.ok) return null;
+
+    const profile = await profileResponse.json();
+    return linkGoogleIdentity(database, {
+      googleId: profile.sub,
+      email: profile.email,
+      emailVerified: profile.email_verified === true,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+export function resolveMcpCaller(token, database) {
+  if (typeof token !== 'string' || token.trim().length === 0) return null;
+  const userId = Number(token.trim());
+  if (!Number.isSafeInteger(userId) || userId < 1) return null;
+  return findById(database, userId);
 }
 
 function sign(payload, secret) {

@@ -35,6 +35,33 @@
           <button type="submit">Save preference</button>
         </form>
 
+        <form id="study-plan-form" hidden>
+          <h3>AI session agenda</h3>
+          <label for="suggestion-course">Course name</label>
+          <input id="suggestion-course" name="courseName" value="{{courseCode}}" maxlength="100" required>
+
+          <label for="suggestion-topic">Group topic or description</label>
+          <textarea id="suggestion-topic" name="topic" maxlength="500" required>{{description}}</textarea>
+
+          <label for="suggestion-duration">Session duration (minutes)</label>
+          <input id="suggestion-duration" name="durationMinutes" type="number" min="5" max="480" value="60" required>
+
+          <button type="submit">Suggest agenda</button>
+        </form>
+
+        <p id="study-plan-message" class="form-error" role="status" aria-live="polite" hidden></p>
+
+        <form id="session-agenda-form" hidden>
+          <label for="session-title">Session title</label>
+          <input id="session-title" name="title" maxlength="200">
+          <label for="session-topic-1">Study topic 1</label>
+          <input id="session-topic-1" name="topic1" maxlength="200">
+          <label for="session-topic-2">Study topic 2</label>
+          <input id="session-topic-2" name="topic2" maxlength="200">
+          <label for="session-topic-3">Study topic 3</label>
+          <input id="session-topic-3" name="topic3" maxlength="200">
+        </form>
+
         <button id="leave-button" type="button" hidden>Leave group</button>
 
         <form id="owner-removal-form" hidden>
@@ -67,6 +94,13 @@
       const ownerRemovalForm = document.querySelector('#owner-removal-form');
       const memberUserId = document.querySelector('#member-user-id');
       const announcement = document.querySelector('#membership-announcement');
+      const studyPlanForm = document.querySelector('#study-plan-form');
+      const studyPlanMessage = document.querySelector('#study-plan-message');
+      const sessionAgendaForm = document.querySelector('#session-agenda-form');
+      const sessionTitle = document.querySelector('#session-title');
+      const sessionTopic1 = document.querySelector('#session-topic-1');
+      const sessionTopic2 = document.querySelector('#session-topic-2');
+      const sessionTopic3 = document.querySelector('#session-topic-3');
 
       function showState(state) {
         loading.hidden = state !== 'loading';
@@ -91,6 +125,8 @@
           mutedSelect.value = String(body.muted);
           leaveButton.hidden = body.isOwner === true;
           ownerRemovalForm.hidden = body.isOwner !== true;
+          studyPlanForm.hidden = body.isOwner !== true;
+          sessionAgendaForm.hidden = body.isOwner !== true;
           showState('active');
         } catch (error) {
           errorMessage.textContent = ` ${error.message}`;
@@ -98,63 +134,98 @@
         }
       }
 
+      mutedPreferenceForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const muted = Number(mutedSelect.value);
+          const response = await fetch(`/api/groups/${groupId}/membership/preferences`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ muted }),
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || 'Unable to save preference.');
+          mutedStatus.textContent = body.muted === 1
+            ? 'Notifications are muted.'
+            : 'Notifications are on.';
+          announcement.textContent = 'Notification preference saved.';
+        } catch (error) {
+          errorMessage.textContent = ` ${error.message}`;
+          showState('error');
+        }
+      });
+
+      leaveButton.addEventListener('click', async () => {
+        try {
+          const response = await fetch(`/api/groups/${groupId}/membership`, {
+            method: 'DELETE',
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || 'Unable to leave the group.');
+          announcement.textContent = 'Membership removed.';
+          await readMembership();
+        } catch (error) {
+          errorMessage.textContent = ` ${error.message}`;
+          showState('error');
+        }
+      });
+
+      studyPlanForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        studyPlanMessage.hidden = true;
+        try {
+          const response = await fetch(
+            `/api/groups/${groupId}/study-plan-suggestion`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                courseName: document.querySelector('#suggestion-course').value,
+                topic: document.querySelector('#suggestion-topic').value,
+                durationMinutes: Number(document.querySelector('#suggestion-duration').value),
+              }),
+            },
+          );
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || 'Unable to request a suggestion.');
+          if (body.suggestion) {
+            sessionTitle.value = body.suggestion.title;
+            sessionTopic1.value = body.suggestion.topics[0];
+            sessionTopic2.value = body.suggestion.topics[1];
+            sessionTopic3.value = body.suggestion.topics[2];
+          } else {
+            studyPlanMessage.textContent =
+              'AI suggestion unavailable—enter session details manually';
+            studyPlanMessage.hidden = false;
+          }
+        } catch (error) {
+          studyPlanMessage.textContent =
+            'AI suggestion unavailable—enter session details manually';
+          studyPlanMessage.hidden = false;
+        }
+      });
+
+      ownerRemovalForm.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        try {
+          const targetUserId = Number(memberUserId.value);
+          const response = await fetch(`/api/groups/${groupId}/members/${targetUserId}`, {
+            method: 'DELETE',
+          });
+          const body = await response.json();
+          if (!response.ok) throw new Error(body.error || 'Unable to remove member.');
+          announcement.textContent = `Member ${targetUserId} removed.`;
+        } catch (error) {
+          errorMessage.textContent = ` ${error.message}`;
+          showState('error');
+        }
+      });
+
       joinButton.addEventListener('click', async () => {
         showState('loading');
         try {
           const response = await fetch(`/api/groups/${groupId}/membership`, {
             method: 'POST',
-          });
-
-          mutedPreferenceForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            try {
-              const muted = Number(mutedSelect.value);
-              const response = await fetch(`/api/groups/${groupId}/membership/preferences`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ muted }),
-              });
-              const body = await response.json();
-              if (!response.ok) throw new Error(body.error || 'Unable to save preference.');
-              mutedStatus.textContent = body.muted === 1
-                ? 'Notifications are muted.'
-                : 'Notifications are on.';
-              announcement.textContent = 'Notification preference saved.';
-            } catch (error) {
-              errorMessage.textContent = ` ${error.message}`;
-              showState('error');
-            }
-          });
-
-          leaveButton.addEventListener('click', async () => {
-            try {
-              const response = await fetch(`/api/groups/${groupId}/membership`, {
-                method: 'DELETE',
-              });
-              const body = await response.json();
-              if (!response.ok) throw new Error(body.error || 'Unable to leave the group.');
-              announcement.textContent = 'Membership removed.';
-              await readMembership();
-            } catch (error) {
-              errorMessage.textContent = ` ${error.message}`;
-              showState('error');
-            }
-          });
-
-          ownerRemovalForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            try {
-              const targetUserId = Number(memberUserId.value);
-              const response = await fetch(`/api/groups/${groupId}/members/${targetUserId}`, {
-                method: 'DELETE',
-              });
-              const body = await response.json();
-              if (!response.ok) throw new Error(body.error || 'Unable to remove member.');
-              announcement.textContent = `Member ${targetUserId} removed.`;
-            } catch (error) {
-              errorMessage.textContent = ` ${error.message}`;
-              showState('error');
-            }
           });
           const body = await response.json();
           if (!response.ok) throw new Error(body.error || 'Unable to join the group.');

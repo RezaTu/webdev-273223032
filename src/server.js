@@ -16,6 +16,7 @@ export function createAppServer({
   sessionSecret = process.env.SESSION_SECRET
     ?? (process.env.NODE_ENV === 'production' ? null : randomBytes(32).toString('hex')),
   seededStudentPassword = process.env.SEED_STUDENT_PASSWORD,
+  googleFetch = globalThis.fetch,
 } = {}) {
   if (!sessionSecret) {
     throw new Error('SESSION_SECRET must be configured in production.');
@@ -37,8 +38,8 @@ export function createAppServer({
         return;
       }
 
-      if (await handleAuthRequest(request, response, database, sessionSecret)) return;
-      if (handleGroupRequest(request, response, database, sessionSecret)) return;
+      if (await handleAuthRequest(request, response, database, sessionSecret, googleFetch)) return;
+      if (await handleGroupRequest(request, response, database, sessionSecret)) return;
       if (handleMembershipRequest(request, response, database, sessionSecret)) return;
 
       response.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
