@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Study groups | Study Groups</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/api.js" defer></script>
+    <script src="/groups-page.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/sessions">Study Groups</a>
+      <nav aria-label="Main">
+        <a href="/sessions">Upcoming sessions</a>
+        <a href="/groups" aria-current="page">Study groups</a>
+        <span id="who" class="hint"></span>
+        <form method="post" action="/logout"><button class="link-button" type="submit">Sign out</button></form>
+      </nav>
+    </header>
+    <main>
+      <section class="card" aria-labelledby="groups-title">
+        <h1 id="groups-title">Study groups</h1>
+        <p class="intro">The groups you belong to, and open groups with free places you can join.</p>
+        <p id="groups-announcement" class="state state-success" role="status" aria-live="polite" hidden></p>
+
+        <div id="groups-loading" role="status" aria-live="polite">
+          <span class="visually-hidden">Loading study groups…</span>
+          <div class="list"><div class="skeleton"></div><div class="skeleton"></div></div>
+        </div>
+        <div id="groups-error" class="state state-error" role="alert" hidden>
+          <h2>Study groups could not be loaded</h2>
+          <p id="groups-error-message"></p>
+          <button id="groups-retry" type="button">Try again</button>
+        </div>
+
+        <div id="groups-content" hidden>
+          <h2>My groups</h2>
+          <p id="mine-empty" class="state" hidden>You are not in any group yet. Join an open group below, or create one for your course.</p>
+          <ul id="mine-list" class="list"></ul>
+
+          <h2 class="section-gap">Open groups</h2>
+          <p id="open-empty" class="state" hidden>There is no open group with a free place right now. Create one below and invite your classmates.</p>
+          <ul id="open-list" class="list"></ul>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="create-title">
+        <h2 id="create-title">Create a study group</h2>
+        <p class="hint">You become its owner and first member, and you plan its sessions.</p>
+        <form id="create-group-form">
+          <div class="grid-2">
+            <div>
+              <label for="group-title">Title</label>
+              <input id="group-title" name="title" maxlength="120" required>
+            </div>
+            <div>
+              <label for="group-course">Course code</label>
+              <input id="group-course" name="courseCode" maxlength="20" placeholder="e.g. CS301" required>
+            </div>
+          </div>
+          <label for="group-description">What the group works on</label>
+          <textarea id="group-description" name="description" maxlength="500"></textarea>
+          <label for="group-capacity">Places (2 to 50)</label>
+          <input id="group-capacity" name="capacity" type="number" min="2" max="50" value="6" required>
+          <p id="create-error" class="form-error" role="alert" hidden></p>
+          <button type="submit">Create group</button>
+        </form>
+      </section>
+    </main>
+  </body>
+</html>

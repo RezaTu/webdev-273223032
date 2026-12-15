@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Upcoming sessions | Study Groups</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/api.js" defer></script>
+    <script src="/sessions-page.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/sessions">Study Groups</a>
+      <nav aria-label="Main">
+        <a href="/sessions" aria-current="page">Upcoming sessions</a>
+        <a href="/groups">Study groups</a>
+        <span id="who" class="hint"></span>
+        <form method="post" action="/logout"><button class="link-button" type="submit">Sign out</button></form>
+      </nav>
+    </header>
+    <main class="card">
+      <h1>Upcoming sessions</h1>
+      <p class="intro">Every planned session of the groups you belong to, soonest first.</p>
+
+      <div id="sessions-loading" role="status" aria-live="polite">
+        <span class="visually-hidden">Loading your sessions…</span>
+        <div class="list"><div class="skeleton"></div><div class="skeleton"></div></div>
+      </div>
+      <div id="sessions-empty" class="state" hidden>
+        <h2>No upcoming sessions yet</h2>
+        <p>Sessions appear here once a group you belong to plans one. Join a group or create your own to get started.</p>
+        <a class="button" href="/groups">Browse study groups</a>
+      </div>
+      <div id="sessions-error" class="state state-error" role="alert" hidden>
+        <h2>Your sessions could not be loaded</h2>
+        <p id="sessions-error-message"></p>
+        <button id="sessions-retry" type="button">Try again</button>
+      </div>
+      <ul id="sessions-list" class="list" hidden></ul>
+    </main>
+  </body>
+</html>

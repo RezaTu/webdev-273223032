@@ -3,240 +3,130 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{title}} | Study Groups</title>
+    <title>Study group | Study Groups</title>
     <link rel="stylesheet" href="/styles.css">
+    <script src="/api.js" defer></script>
+    <script src="/group-page.js" defer></script>
   </head>
-  <body>
-    <main class="group-card">
-      <p class="eyebrow">{{courseCode}}</p>
-      <h1>{{title}}</h1>
-      <p class="intro">{{description}}</p>
+  <body data-group-id="{{groupId}}">
+    <header class="site-header">
+      <a class="brand" href="/sessions">Study Groups</a>
+      <nav aria-label="Main">
+        <a href="/sessions">Upcoming sessions</a>
+        <a href="/groups">Study groups</a>
+        <span id="who" class="hint"></span>
+        <form method="post" action="/logout"><button class="link-button" type="submit">Sign out</button></form>
+      </nav>
+    </header>
+    <main>
+      <p id="announcement" class="state state-success" role="status" aria-live="polite" hidden></p>
 
-      <section id="membership-loading" class="state-message" role="status">
-        Loading membership status...
-      </section>
+      <div id="group-loading" class="card" role="status" aria-live="polite">
+        <span class="visually-hidden">Loading the study group…</span>
+        <div class="skeleton"></div>
+      </div>
+      <div id="group-error" class="card state-error" role="alert" hidden>
+        <h1>This group could not be loaded</h1>
+        <p id="group-error-message"></p>
+        <button id="group-retry" type="button">Try again</button>
+        <a class="button button-secondary" href="/groups">Back to study groups</a>
+      </div>
 
-      <section id="membership-empty" class="state-message" hidden>
-        <h2>Join this study group</h2>
-        <p>You are not a member yet. Join the group to see membership status and group updates.</p>
-        <button id="join-button" type="button">Join group</button>
-      </section>
+      <div id="group-content" hidden>
+        <section class="card" aria-labelledby="group-title">
+          <p class="eyebrow" id="group-course"></p>
+          <h1 id="group-title"></h1>
+          <p class="intro" id="group-description"></p>
+          <p class="hint" id="group-places"></p>
 
-      <section id="membership-active" class="state-message" hidden>
-        <h2>Active membership</h2>
-        <p id="muted-status">Notifications are on.</p>
+          <div id="membership-empty" class="state" hidden>
+            <h2>Join this study group</h2>
+            <p>You are not a member yet. Join to see who is in the group and when it meets.</p>
+            <button id="join-button" type="button">Join group</button>
+          </div>
 
-        <form id="muted-preference-form">
-          <label for="muted">Notification preference</label>
-          <select id="muted" name="muted">
-            <option value="0">0 - Notifications on</option>
-            <option value="1">1 - Notifications muted</option>
-          </select>
-          <button type="submit">Save preference</button>
-        </form>
+          <div id="membership-active" hidden>
+            <span class="badge" id="membership-badge">Member</span>
+            <form id="muted-preference-form">
+              <label for="muted">Notifications for this group</label>
+              <select id="muted" name="muted">
+                <option value="0">On</option>
+                <option value="1">Muted</option>
+              </select>
+              <button type="submit" class="button-secondary">Save preference</button>
+            </form>
+            <button id="leave-button" type="button" class="button-danger" hidden>Leave group</button>
+          </div>
+          <p id="membership-error" class="form-error" role="alert" hidden></p>
+        </section>
 
-        <form id="study-plan-form" hidden>
-          <h3>AI session agenda</h3>
-          <label for="suggestion-course">Course name</label>
-          <input id="suggestion-course" name="courseName" value="{{courseCode}}" maxlength="100" required>
+        <section class="card" aria-labelledby="sessions-title" id="sessions-card" hidden>
+          <h2 id="sessions-title">Upcoming sessions</h2>
+          <p id="group-sessions-loading" role="status">Loading sessions…</p>
+          <p id="group-sessions-empty" class="state" hidden>No session is planned yet. The group owner schedules sessions below.</p>
+          <p id="group-sessions-error" class="state state-error" role="alert" hidden></p>
+          <ul id="group-sessions-list" class="list"></ul>
+        </section>
 
-          <label for="suggestion-topic">Group topic or description</label>
-          <textarea id="suggestion-topic" name="topic" maxlength="500" required>{{description}}</textarea>
+        <section class="card" aria-labelledby="schedule-title" id="owner-card" hidden>
+          <h2 id="schedule-title">Schedule a session</h2>
+          <form id="study-plan-form" aria-describedby="study-plan-hint">
+            <h3>Optional: ask the AI for an agenda</h3>
+            <p class="hint" id="study-plan-hint">Only the course code, the topic and the length are sent to the model, never anybody's name or email.</p>
+            <div class="grid-2">
+              <div>
+                <label for="suggestion-course">Course name</label>
+                <input id="suggestion-course" name="courseName" maxlength="100" required>
+              </div>
+              <div>
+                <label for="suggestion-duration">Length (minutes)</label>
+                <input id="suggestion-duration" name="durationMinutes" type="number" min="15" max="480" value="60" required>
+              </div>
+            </div>
+            <label for="suggestion-topic">Group topic or description</label>
+            <textarea id="suggestion-topic" name="topic" maxlength="500" required></textarea>
+            <button type="submit" class="button-secondary" id="suggest-button">Suggest agenda</button>
+            <p id="study-plan-status" role="status" aria-live="polite" hidden></p>
+            <p id="study-plan-message" class="form-error" role="alert" hidden></p>
+          </form>
 
-          <label for="suggestion-duration">Session duration (minutes)</label>
-          <input id="suggestion-duration" name="durationMinutes" type="number" min="5" max="480" value="60" required>
+          <form id="session-form">
+            <h3>Session details</h3>
+            <p id="suggestion-badge" class="badge suggestion-label" hidden>AI suggestion: check and edit before saving</p>
+            <label for="session-title">Session title</label>
+            <input id="session-title" name="title" maxlength="200" required>
+            <label for="session-topics">Agenda (optional)</label>
+            <textarea id="session-topics" name="agenda" maxlength="600"></textarea>
+            <div class="grid-2">
+              <div>
+                <label for="session-starts">Starts at</label>
+                <input id="session-starts" name="startsAt" type="datetime-local" required>
+              </div>
+              <div>
+                <label for="session-duration">Length (minutes)</label>
+                <input id="session-duration" name="durationMinutes" type="number" min="15" max="480" value="60" required>
+              </div>
+            </div>
+            <label for="session-place">Place</label>
+            <input id="session-place" name="place" maxlength="200" required>
+            <p id="session-error" class="form-error" role="alert" hidden></p>
+            <button type="submit">Save session</button>
+          </form>
 
-          <button type="submit">Suggest agenda</button>
-        </form>
+          <form id="edit-group-form">
+            <h3>Rename the group</h3>
+            <label for="edit-title">Group title</label>
+            <input id="edit-title" name="title" maxlength="120" required>
+            <p id="edit-error" class="form-error" role="alert" hidden></p>
+            <button type="submit" class="button-secondary">Save title</button>
+          </form>
+        </section>
 
-        <p id="study-plan-message" class="form-error" role="status" aria-live="polite" hidden></p>
-
-        <form id="session-agenda-form" hidden>
-          <label for="session-title">Session title</label>
-          <input id="session-title" name="title" maxlength="200">
-          <label for="session-topic-1">Study topic 1</label>
-          <input id="session-topic-1" name="topic1" maxlength="200">
-          <label for="session-topic-2">Study topic 2</label>
-          <input id="session-topic-2" name="topic2" maxlength="200">
-          <label for="session-topic-3">Study topic 3</label>
-          <input id="session-topic-3" name="topic3" maxlength="200">
-        </form>
-
-        <button id="leave-button" type="button" hidden>Leave group</button>
-
-        <form id="owner-removal-form" hidden>
-          <label for="member-user-id">Member user ID to remove</label>
-          <input id="member-user-id" name="memberUserId" type="number" min="1" required>
-          <button type="submit">Remove member</button>
-        </form>
-
-        <p id="membership-announcement" class="visually-hidden" role="status" aria-live="polite"></p>
-      </section>
-
-      <section id="membership-error" class="form-error" role="alert" hidden>
-        <strong>Membership request failed.</strong>
-        <span id="membership-error-message"></span>
-      </section>
+        <section class="card" aria-labelledby="members-title" id="members-card" hidden>
+          <h2 id="members-title">Members</h2>
+          <ul id="members-list" class="list"></ul>
+        </section>
+      </div>
     </main>
-
-    <script>
-      const groupId = '{{groupId}}';
-      const loading = document.querySelector('#membership-loading');
-      const empty = document.querySelector('#membership-empty');
-      const active = document.querySelector('#membership-active');
-      const errorState = document.querySelector('#membership-error');
-      const errorMessage = document.querySelector('#membership-error-message');
-      const joinButton = document.querySelector('#join-button');
-      const mutedStatus = document.querySelector('#muted-status');
-      const mutedPreferenceForm = document.querySelector('#muted-preference-form');
-      const mutedSelect = document.querySelector('#muted');
-      const leaveButton = document.querySelector('#leave-button');
-      const ownerRemovalForm = document.querySelector('#owner-removal-form');
-      const memberUserId = document.querySelector('#member-user-id');
-      const announcement = document.querySelector('#membership-announcement');
-      const studyPlanForm = document.querySelector('#study-plan-form');
-      const studyPlanMessage = document.querySelector('#study-plan-message');
-      const sessionAgendaForm = document.querySelector('#session-agenda-form');
-      const sessionTitle = document.querySelector('#session-title');
-      const sessionTopic1 = document.querySelector('#session-topic-1');
-      const sessionTopic2 = document.querySelector('#session-topic-2');
-      const sessionTopic3 = document.querySelector('#session-topic-3');
-
-      function showState(state) {
-        loading.hidden = state !== 'loading';
-        empty.hidden = state !== 'empty';
-        active.hidden = state !== 'active';
-        errorState.hidden = state !== 'error';
-      }
-
-      async function readMembership() {
-        showState('loading');
-        try {
-          const response = await fetch(`/api/groups/${groupId}/membership`);
-          if (response.status === 404) {
-            showState('empty');
-            return;
-          }
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to load membership.');
-          mutedStatus.textContent = body.muted === 1
-            ? 'Notifications are muted.'
-            : 'Notifications are on.';
-          mutedSelect.value = String(body.muted);
-          leaveButton.hidden = body.isOwner === true;
-          ownerRemovalForm.hidden = body.isOwner !== true;
-          studyPlanForm.hidden = body.isOwner !== true;
-          sessionAgendaForm.hidden = body.isOwner !== true;
-          showState('active');
-        } catch (error) {
-          errorMessage.textContent = ` ${error.message}`;
-          showState('error');
-        }
-      }
-
-      mutedPreferenceForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        try {
-          const muted = Number(mutedSelect.value);
-          const response = await fetch(`/api/groups/${groupId}/membership/preferences`, {
-            method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ muted }),
-          });
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to save preference.');
-          mutedStatus.textContent = body.muted === 1
-            ? 'Notifications are muted.'
-            : 'Notifications are on.';
-          announcement.textContent = 'Notification preference saved.';
-        } catch (error) {
-          errorMessage.textContent = ` ${error.message}`;
-          showState('error');
-        }
-      });
-
-      leaveButton.addEventListener('click', async () => {
-        try {
-          const response = await fetch(`/api/groups/${groupId}/membership`, {
-            method: 'DELETE',
-          });
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to leave the group.');
-          announcement.textContent = 'Membership removed.';
-          await readMembership();
-        } catch (error) {
-          errorMessage.textContent = ` ${error.message}`;
-          showState('error');
-        }
-      });
-
-      studyPlanForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        studyPlanMessage.hidden = true;
-        try {
-          const response = await fetch(
-            `/api/groups/${groupId}/study-plan-suggestion`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                courseName: document.querySelector('#suggestion-course').value,
-                topic: document.querySelector('#suggestion-topic').value,
-                durationMinutes: Number(document.querySelector('#suggestion-duration').value),
-              }),
-            },
-          );
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to request a suggestion.');
-          if (body.suggestion) {
-            sessionTitle.value = body.suggestion.title;
-            sessionTopic1.value = body.suggestion.topics[0];
-            sessionTopic2.value = body.suggestion.topics[1];
-            sessionTopic3.value = body.suggestion.topics[2];
-          } else {
-            studyPlanMessage.textContent =
-              'AI suggestion unavailable—enter session details manually';
-            studyPlanMessage.hidden = false;
-          }
-        } catch (error) {
-          studyPlanMessage.textContent =
-            'AI suggestion unavailable—enter session details manually';
-          studyPlanMessage.hidden = false;
-        }
-      });
-
-      ownerRemovalForm.addEventListener('submit', async (event) => {
-        event.preventDefault();
-        try {
-          const targetUserId = Number(memberUserId.value);
-          const response = await fetch(`/api/groups/${groupId}/members/${targetUserId}`, {
-            method: 'DELETE',
-          });
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to remove member.');
-          announcement.textContent = `Member ${targetUserId} removed.`;
-        } catch (error) {
-          errorMessage.textContent = ` ${error.message}`;
-          showState('error');
-        }
-      });
-
-      joinButton.addEventListener('click', async () => {
-        showState('loading');
-        try {
-          const response = await fetch(`/api/groups/${groupId}/membership`, {
-            method: 'POST',
-          });
-          const body = await response.json();
-          if (!response.ok) throw new Error(body.error || 'Unable to join the group.');
-          await readMembership();
-        } catch (error) {
-          errorMessage.textContent = ` ${error.message}`;
-          showState('error');
-        }
-      });
-
-      readMembership();
-    </script>
   </body>
 </html>
