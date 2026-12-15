@@ -4,13 +4,13 @@
 
 ## 1. Live URL and how to verify it
 
-TODO(live): https://webdev-273223032.onrender.com (exact address from the Render dashboard)
+https://webdev-273223032.onrender.com
 
 - Open `/health`: it answers `{"status":"ok","db":"ok"}` with status 200.
 - Sign in as `student@example.com` with the demo password set in Render as `SEED_STUDENT_PASSWORD` (a test account, no real data). `/sessions` lists the seeded sessions, and `/groups/1` lets you schedule one.
 - `node checks/ex4.mjs` reads the address from `course.json` and checks `/health` and the page title.
 
-How I checked: the same image ran locally against PostgreSQL 17: `curl -i localhost:3001/health` gave `HTTP/1.1 200 OK` and `{"status":"ok","db":"ok"}`, and signing in as `student2@example.com` returned 303 and `/api/sessions` listed the seeded sessions. TODO(live): repeat in a private window on the Render URL and note how long the first (cold) request takes.
+How I checked: the same image ran locally against PostgreSQL 17: `curl -i localhost:3001/health` gave `HTTP/1.1 200 OK` and `{"status":"ok","db":"ok"}`, and signing in as `student2@example.com` returned 303 and `/api/sessions` listed the seeded sessions. On the live site (2026-12-15, 21:45 UTC, from a browser on the deployed origin): `/health` answered 200 `{"status":"ok","db":"ok"}` in 59 ms, so the app reached Neon and the migrations had run; `/` redirected to `/login` with the title "Sign in | Study Groups" over https. TODO(live): note how long the first request takes after the service has slept.
 
 ## 2. Environment variables
 
@@ -38,7 +38,7 @@ How I checked: ran the container against a local PostgreSQL, then stopped Postgr
 How I checked: TODO(live): push a visible heading change, roll back with a stopwatch, write the time here, and check Auto-Deploy is still on afterwards.
 
 **A user sends garbage.** Broken JSON gets `400 {"error":"The request body is not valid JSON."}`; a body over 16 KB gets 413; invalid fields get 422 with one sentence naming the field; the stack trace goes to the log (`SyntaxError: Expected ',' or '}' after property value in JSON at position 12`).
-How I checked: `curl -i -X POST .../api/groups -H 'content-type: application/json' -d '{"title": 12'` signed in gave 400 and the sentence above; signed out it gives 401, because authentication is checked before the body is read. Asserted in `test/app.test.js` ("broken JSON gets 400…"). TODO(live): run both curls on the Render URL.
+How I checked: `curl -i -X POST .../api/groups -H 'content-type: application/json' -d '{"title": 12'` signed in gave 400 and the sentence above (locally, and asserted in `test/app.test.js`, "broken JSON gets 400…"). On the live site, signed out, both the broken body and `{}` got `401 {"error":"Sign in first."}`, because authentication is checked before the body is read; a missing page got a short 404 page and `/api/nothing` got `404 {"error":"Not found"}`, never a 500 or a stack trace. TODO(live): repeat the broken-JSON request signed in on the Render URL.
 
 ## 4. Four states of one screen
 
@@ -61,7 +61,7 @@ How I checked: read from the page code (`defer` scripts, `DOMContentLoaded` hand
 
 - Secrets search: `git log -p | grep -i -E "(secret|password|token|api_key)[a-z_]*[\"']?[[:space:]]*[=:][[:space:]]*[\"']?[A-Za-z0-9_./+-]{16,}"` shows only code and test values (`process.env.SESSION_SECRET`, `'test-only-password'`). Three curl cookie files (`student*.cookies`) had been committed in Exercise 3: they held a `study_session` token signed with a random development secret that expired on 2026-12-15 and is useless; the files are deleted and `*.cookies` is in `.gitignore`. How I checked: ran the command above on the full history and read every match.
 - HTTPS everywhere: Render serves only https. Cookies are `HttpOnly` (no JavaScript can read them), `SameSite=Lax` (not sent on cross-site POSTs, which stops most CSRF), `Max-Age=86400`, and `Secure` when `PUBLIC_BASE_URL` is https (never sent over plain http). How I checked: `test/auth.test.js` asserts the flags; TODO(live): look at the `Set-Cookie` header on the Render URL.
-- Every write endpoint refuses a signed-out caller with 401 before the handler runs (one check in `src/app.js` for every route marked `auth: 'api'`), and then the service separately refuses a signed-in caller who is not the owner or creator with 403. How I checked: against the container, student 1 created a session (201), creating an overlapping one gave 409, student 2 (a member, not the owner) scheduling gave 403, student 2 cancelling student 1's session gave 403 ("Only the creator of this session can cancel it."), and the same requests without a cookie gave 401. TODO(live): repeat the delete as the second account on the Render URL.
+- Every write endpoint refuses a signed-out caller with 401 before the handler runs (one check in `src/app.js` for every route marked `auth: 'api'`), and then the service separately refuses a signed-in caller who is not the owner or creator with 403. How I checked: against the container, student 1 created a session (201), creating an overlapping one gave 409, student 2 (a member, not the owner) scheduling gave 403, student 2 cancelling student 1's session gave 403 ("Only the creator of this session can cancel it."), and the same requests without a cookie gave 401. On the live site, `DELETE /api/sessions/1` without a cookie answered 401. TODO(live): sign in as `student2@example.com` and try to cancel a session `student@example.com` created; expect 403.
 - Google sign-in uses `state` and PKCE, and links accounts only on a verified address. How I checked: `test/auth.test.js` (callback with a missing or wrong `state` gives 400; an unverified address is never linked).
 
 ## 7. Known gaps, ranked by risk
