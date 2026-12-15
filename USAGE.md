@@ -10,5 +10,5 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 
 Token totals are aggregated from this session's recorded model usage, not from the IDE `/stats` command; list-price cost is unavailable for these model identifiers.
 
-Prices used: the provider's published list prices on the day of the session. The Copilot plan is billed per AI credit, so no token price applies. The Claude Code session does not show its token counts inside the session; read them from the Claude usage page and fill them in.
+Prices used: the provider's published list prices on the day of the session. The Copilot plan is billed per AI credit, so no token price applies. The Claude Code session (claude.ai, subscription plan) showed no token counts, so its cells say "not shown"; if the Claude usage page ever lists them, put them in.
 <!-- TODO (Reza): add one row per Gemini CLI session (/stats) for the Exercise 1 description experiment. -->
