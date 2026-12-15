@@ -1,0 +1,20 @@
+# Keep secrets, local data and tooling out of the image and out of the build context.
+.env
+.env.*
+!.env.example
+node_modules
+.git
+.github
+.devcontainer
+.vscode
+.gemini
+coverage
+test
+checks
+docs
+*.md
+*.db
+*.sqlite
+*.sqlite3
+.pglite
+*.cookies
