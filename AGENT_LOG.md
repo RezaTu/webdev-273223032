@@ -108,3 +108,36 @@ AC-14 non-owner member removal.
 AC-12 loading, empty, and error states.
 AC-12 active-member status and owner controls.
 Two more tests were added afterward in the worktree, with no commit yet: AC-15 member leave through the API, and AC-12 control-listener initialization. No existing test was edited or removed in those later changes.
+
+## 2026-12-15 · Complete Exercises 3 and 4 with Claude Code
+- Goal: audit the repository against Exercises 1 to 4, fix what was broken, build the missing slice 3 feature, and prepare the deployment.
+- Autonomy: the agent worked alone in its own copy of the repository and ran every test and check itself; it stopped and asked before pushing to GitHub, and every real secret (the Neon connection string, keys) is typed by me into Render, never into the chat.
+- Checkpoints: `npm test` green before every commit; `npm run coverage` (100% services, 80% overall); `node checks/ex2.mjs`, `ex3.mjs`, `ex4.mjs` and `mcp-server/check.mjs`; the Docker image built and run against a real PostgreSQL 17; curl checks of 201/409/403/401; screenshots of the four states in headless Chrome.
+- Plan (reviewed before code):
+  1. Switch the data layer from SQLite to PostgreSQL (`pg` for Neon, PGlite in memory for tests) and rewrite the migrations in PostgreSQL syntax.
+  2. Make every data and service function async; keep all SQL in `src/data/`.
+  3. Fix the bugs found in the audit (below).
+  4. Slice 3: session scheduling with the clash rule, owner-only scheduling, creator-only cancel/reschedule; migration 003 adds `duration_minutes`, `created_by` and a unique index.
+  5. Finish the UI: `/groups` screen, session form and session list on `/groups/:id`, four states on every data screen, sign-out.
+  6. Exercise 4: required-variable check at start-up, `/health`, error handler without stack traces, Dockerfile, `.dockerignore`, coverage gate, `READINESS.md`, `docs/UI.md` with screenshots.
+- Changed in review: kept the student's membership rules and messages as they were (only made them async), put the capacity check inside a transaction with a row lock instead of a plain check-then-insert, and chose PGlite for tests so the tests run the same PostgreSQL SQL as Neon instead of a SQLite look-alike.
+- Went wrong (found in the audit):
+  - `npm test` failed: the seeded sessions had fixed dates (15 to 18 December) that had passed, so AC-10 saw only two sessions. The seed now uses dates relative to `now()`.
+  - The Google routes were nested inside the `POST /login` branch in `src/routes/auth.js`, so `/auth/google` could never be reached; the redirect URI was also built from `http://localhost`. Rewritten with `state` and PKCE and `PUBLIC_BASE_URL`.
+  - The MCP token was a bare user id (`MCP_TOKEN=1` signed in as user 1). It is now an HMAC-signed, expiring token.
+  - Three curl cookie files, a stray `git diff` dump (`h`) and two unrelated screenshots were committed; deleted.
+  - The session form had no Save button, time or place, so the AI suggestion could never become a session.
+  - The Docker build could not reach npm from inside this agent's own sandbox (a TLS-intercepting proxy); the image was verified with a local-only copy of the Dockerfile that trusts that proxy's CA. The committed Dockerfile is unchanged by that and builds normally in CI and on Render.
+- Changed by hand: TODO (Reza): read the diff (`git diff 7db5e12 HEAD`) and write here what you changed or would change.
+
+## What the agent did that I did not ask for (Exercise 3 feature, slice 3)
+- Rewrote every route file into a route table (`src/app.js`, `src/routes/api.js`, `src/routes/pages.js`, `src/routes/health.js`) instead of adding to the old `membership.js` and `groups.js`; the old files are deleted.
+- Moved the browser code out of inline `<script>` blocks into `src/public/*.js`, which removed the layering mismatch named in the old architecture note.
+- Added a create-group endpoint and form, a member list with remove buttons, and sign-out, which the spec's goals implied but no criterion named.
+- Added a second seeded student and a third group so the 403 checks can be done with two different users.
+- Added dependencies `pg` and (dev only) `@electric-sql/pglite`.
+- Kept: all of it. Removed: nothing yet.
+
+## Exercise 4 · claims about the deployment that proved false
+- None found yet. TODO (Reza): after the Render deploy, note any claim that turned out wrong, or confirm that none did.
+

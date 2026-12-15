@@ -5,42 +5,10 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | Date | Tool | Input tokens | Output tokens | Credits (if no tokens) | List-price cost |
 |---|---|---|---|---|---|
 | 2026-12-10 | Copilot SDK session telemetry | 5,336,707 | 51,767 | — | — |
+| 2026-12-14 | Copilot (Exercise 3, slice 2) | — | — | 65 AIC (32% of the 200 AIC monthly plan, from the Copilot status line) | — |
+| 2026-12-15 | Claude Code (Opus 5.5), remote session: Exercises 3 and 4 completion | not shown in this session | not shown in this session | — | — |
 
 Token totals are aggregated from this session's recorded model usage, not from the IDE `/stats` command; list-price cost is unavailable for these model identifiers.
 
-
-Activity · last 180 days · 85 messages
-
-       Jun Jul    Aug      Sep      Oct    Nov      Dec
-       ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-  M    ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-       ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-  W    ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-       ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-  F    ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-       ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■ ■
-       Less ■ ■ ■ ■ ■ More
-
-
-Active account (credentials & quota) RezaTu (GitHub)
-
-Current session · all accounts used
-Changes   +0 -0
-AI Credits 0 (31s)
-
-Active account/provider usage
-Plan      ■■■■■■■                32% used · resets in 17 days
-          65 / 200 AIC
-
-/workspaces/webdev-273223032 [ main*+%]
-```[cite: 2]
-
-If you want a Markdown row to paste directly into `USAGE.md`, you can use this format based on what is shown:
-
-| Session / Account | Usage / Credits | Cost (List Price) |
-| :--- | :--- | :--- |
-| RezaTu (GitHub) — Current session (31s) | 0 AI Credits (Plan: 65 / 200 AIC, 32% used) | [Add list-price rate/cost per Exercise 1] |[cite: 2]
-
-
-
-
+Prices used: the provider's published list prices on the day of the session. The Copilot plan is billed per AI credit, so no token price applies. The Claude Code session does not show its token counts inside the session; read them from the Claude usage page and fill them in.
+<!-- TODO (Reza): add one row per Gemini CLI session (/stats) for the Exercise 1 description experiment. -->

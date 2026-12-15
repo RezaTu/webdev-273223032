@@ -1,0 +1,97 @@
+# Readiness report: Study Groups
+
+<!-- Lines marked TODO(live) are filled in after the Render deploy, from what is seen on the live site. -->
+
+## 1. Live URL and how to verify it
+
+TODO(live): https://webdev-273223032.onrender.com (exact address from the Render dashboard)
+
+- Open `/health`: it answers `{"status":"ok","db":"ok"}` with status 200.
+- Sign in as `student@example.com` with the demo password set in Render as `SEED_STUDENT_PASSWORD` (a test account, no real data). `/sessions` lists the seeded sessions, and `/groups/1` lets you schedule one.
+- `node checks/ex4.mjs` reads the address from `course.json` and checks `/health` and the page title.
+
+How I checked: the same image ran locally against PostgreSQL 17: `curl -i localhost:3001/health` gave `HTTP/1.1 200 OK` and `{"status":"ok","db":"ok"}`, and signing in as `student2@example.com` returned 303 and `/api/sessions` listed the seeded sessions. TODO(live): repeat in a private window on the Render URL and note how long the first (cold) request takes.
+
+## 2. Environment variables
+
+| Name | What it is for | Where the value comes from | Secret |
+|---|---|---|---|
+| `DATABASE_URL` | PostgreSQL connection string (required) | Neon dashboard, Connect | yes |
+| `SESSION_SECRET` | signs the sign-in cookie, the OAuth state cookie and MCP tokens (required) | generated once with `openssl rand -hex 32` | yes |
+| `PORT` | port the app listens on | set by Render; defaults to 3000 locally | no |
+| `PUBLIC_BASE_URL` | public address: Google redirect URI, and cookies get `Secure` when it is https | the Render URL | no |
+| `SEED_STUDENT_PASSWORD` | password of the two demo accounts, stored only as a bcrypt hash | chosen by me, typed into Render | yes |
+| `GOOGLE_CLIENT_ID` | Sign in with Google | Google Cloud console, Credentials | no (public in the redirect) |
+| `GOOGLE_CLIENT_SECRET` | Sign in with Google, used only on the server | Google Cloud console, Credentials | yes |
+| `GEMINI_API_KEY` | the AI agenda; empty means the fallback | aistudio.google.com | yes |
+| `MODEL_NAME` | which Gemini model, default `gemini-2.5-flash` | my choice | no |
+| `MCP_TOKEN` | the user the local MCP server acts as | `npm run mcp:token -- <email>` | yes |
+
+How I checked: `SESSION_SECRET= npm start` stops at once with exit code 1 and the last line `missing SESSION_SECRET: see .env.example` (also asserted in `test/app.test.js`); the same happens for `DATABASE_URL`. `.env.example` lists exactly the variables `src/config.js` and the services read, with placeholder values only. TODO(live): remove `SESSION_SECRET` in Render once, redeploy, and note that the log shows the same line.
+
+## 3. What happens when things fail
+
+**The database is down.** The app keeps running: `/health` answers `503 {"status":"error","db":"down"}`, every page that needs data answers 503 with "The database is not reachable right now. Please try again in a minute.", and the details go to the log only. If the database is down at start-up, the server still starts and retries the migrations with back-off.
+How I checked: ran the container against a local PostgreSQL, then stopped PostgreSQL: `curl -i localhost:3001/health` gave `HTTP/1.1 503 Service Unavailable` and `{"status":"error","db":"down"}`, `/api/sessions` gave 503 with the sentence above, and the log showed `health check: database unreachable: connect ECONNREFUSED 127.0.0.1:5432`. TODO(live): repeat with `docker run ... -e DATABASE_URL=postgresql://user:wrong@localhost:5432/none myapp`.
+
+**A bad deploy, and a rollback.** Render keeps every deploy; Events, then Rollback on the previous one. Auto-Deploy is set to "After CI Checks Pass", so a commit with failing tests is never deployed.
+How I checked: TODO(live): push a visible heading change, roll back with a stopwatch, write the time here, and check Auto-Deploy is still on afterwards.
+
+**A user sends garbage.** Broken JSON gets `400 {"error":"The request body is not valid JSON."}`; a body over 16 KB gets 413; invalid fields get 422 with one sentence naming the field; the stack trace goes to the log (`SyntaxError: Expected ',' or '}' after property value in JSON at position 12`).
+How I checked: `curl -i -X POST .../api/groups -H 'content-type: application/json' -d '{"title": 12'` signed in gave 400 and the sentence above; signed out it gives 401, because authentication is checked before the body is read. Asserted in `test/app.test.js` ("broken JSON gets 400…"). TODO(live): run both curls on the Render URL.
+
+## 4. Four states of one screen
+
+Screen: Upcoming sessions (`/sessions`), rendered in the browser from `/api/sessions`.
+
+- Loading: two skeleton cards and a screen-reader status "Loading your sessions…", shown immediately.
+- Content: one card per session with title, time, length, place and a link to the group.
+- Empty: "No upcoming sessions yet", why, and a Browse study groups button.
+- Error: "Your sessions could not be loaded", the reason in one sentence, and a Try again button.
+
+How I checked: headless Chrome with the request delayed by 4 s (loading), the seeded account (content), a new account with no groups (empty) and the request aborted as "internet disconnected" (error); screenshots in `docs/ui/`. TODO(live): repeat with DevTools throttling (Slow 4G, Offline) on the Render URL.
+
+## 5. Request waterfall
+
+`/sessions` loads: the HTML (1), `styles.css`, `api.js` and `sessions-page.js` in parallel (3), then `/api/sessions` and `/api/me` in parallel, which only start after the scripts have run (2): 6 requests, two rounds after the HTML. `/groups/1` adds a third round: the group's sessions are requested only after `/api/groups/1` has said the user is a member.
+
+How I checked: read from the page code (`defer` scripts, `DOMContentLoaded` handlers). TODO(live): DevTools Network with Disable cache on the Render URL: number of requests, Finish time, and which requests wait for another.
+
+## 6. Security basics checked
+
+- Secrets search: `git log -p | grep -i -E "(secret|password|token|api_key)[a-z_]*[\"']?[[:space:]]*[=:][[:space:]]*[\"']?[A-Za-z0-9_./+-]{16,}"` shows only code and test values (`process.env.SESSION_SECRET`, `'test-only-password'`). Three curl cookie files (`student*.cookies`) had been committed in Exercise 3: they held a `study_session` token signed with a random development secret that expired on 2026-12-15 and is useless; the files are deleted and `*.cookies` is in `.gitignore`. How I checked: ran the command above on the full history and read every match.
+- HTTPS everywhere: Render serves only https. Cookies are `HttpOnly` (no JavaScript can read them), `SameSite=Lax` (not sent on cross-site POSTs, which stops most CSRF), `Max-Age=86400`, and `Secure` when `PUBLIC_BASE_URL` is https (never sent over plain http). How I checked: `test/auth.test.js` asserts the flags; TODO(live): look at the `Set-Cookie` header on the Render URL.
+- Every write endpoint refuses a signed-out caller with 401 before the handler runs (one check in `src/app.js` for every route marked `auth: 'api'`), and then the service separately refuses a signed-in caller who is not the owner or creator with 403. How I checked: against the container, student 1 created a session (201), creating an overlapping one gave 409, student 2 (a member, not the owner) scheduling gave 403, student 2 cancelling student 1's session gave 403 ("Only the creator of this session can cancel it."), and the same requests without a cookie gave 401. TODO(live): repeat the delete as the second account on the Render URL.
+- Google sign-in uses `state` and PKCE, and links accounts only on a verified address. How I checked: `test/auth.test.js` (callback with a missing or wrong `state` gives 400; an unverified address is never linked).
+
+## 7. Known gaps, ranked by risk
+
+1. **Sign-in has no rate limit.** `POST /login` accepts wrong passwords as fast as they arrive, and bcrypt cost 12 is the only brake.
+   Next step: refuse an address for 15 minutes after 10 failed attempts, with a test.
+   How I checked: read `src/routes/auth.js`; nothing counts failures.
+2. **The demo accounts share one known password in production.** Anybody told the demo password can act as `student@example.com`.
+   Next step: after the defence, clear `SEED_STUDENT_PASSWORD` and set a new password hash, or delete the demo rows.
+   How I checked: `configureSeededStudentPassword` in `src/services/authService.js` sets the same hash on both accounts.
+3. **No CSRF token.** Writes rely on `SameSite=Lax` plus JSON bodies; an old browser that ignores SameSite could be tricked into a form POST to `/logout` or `/login`.
+   Next step: add a per-session CSRF token to the forms.
+   How I checked: read the routes; only cookies authenticate requests.
+4. **Cold starts.** The free Render service sleeps after 15 minutes and Neon scales to zero, so the first request after a pause takes tens of seconds.
+   How I checked: TODO(live): time the first request after 20 idle minutes.
+5. **The MCP server is not deployed.** It runs locally over stdio with a 30-day token; there is no way to revoke a single token except changing `SESSION_SECRET`, which signs everybody out.
+   Next step: store token ids in a table so one can be revoked.
+   How I checked: `resolveMcpCaller` only verifies the signature and expiry.
+6. **No dark mode** (written decision in `docs/UI.md`).
+
+## 8. Model feature
+
+- What leaves the app: only the course code, the group topic or description and the session length, in a prompt to Google's Gemini API (`src/services/studyPlanSuggest.js`). No name, email or user id is sent; the key travels in the `x-goog-api-key` header, not the URL. Only the group owner can trigger a call. How I checked: `test/studyPlanSuggest.test.js` asserts the prompt contains the course and no `@`, and that the key is not in the URL.
+- Cost of one call: Gemini 2.5 Flash paid tier lists $0.30 per 1M input tokens and $2.50 per 1M output tokens including thinking (ai.google.dev/gemini-api/docs/pricing, read on 2026-12-15). A call is about 150 input tokens and up to about 600 output and thinking tokens: 150 × $0.30/1M + 600 × $2.50/1M ≈ $0.0016, under a fifth of a cent. The free tier charges nothing.
+- When the provider is down: no key, a 5-second timeout, HTTP 429 or 5xx, or an answer that is not exactly a title plus three topics all give the same fallback, "AI suggestion unavailable—enter session details manually", and the session form still saves. How I checked: ran the app with no `GEMINI_API_KEY` and pressed Suggest agenda (screenshot `docs/ui/model-failed.png`); the timeout, 429, 5xx and nonsense answers are tested with a fake client. TODO(live): set the key in Render, try it, then remove the key and look again.
+
+## 9. MCP
+
+- Tools: `find_lecture` and `list_lectures` (Exercise 1, local file), and the project tools `list_open_groups`, `my_upcoming_sessions` and `join_study_group`, which call the same service functions as the HTTP routes (`listGroupsForStudent`, `getMyUpcomingSessions`, `joinMembership`), so a full group gives the same "This group is full" over MCP as over the API.
+- Who may call them: whoever holds an `MCP_TOKEN`. The token is `<userId>.<expiry>.<HMAC>` signed with `SESSION_SECRET`, valid 30 days, created with `npm run mcp:token -- <email>`. It grants exactly what that one user may do through the API: see open groups, see their own sessions, join a group as themselves. A missing, forged or expired token is refused before any service runs.
+- Not deployed, on purpose: the server speaks stdio, so it runs next to the agent (Gemini CLI starts it from `.gemini/settings.json`) and connects to the same Neon database with `DATABASE_URL`. Putting it on the internet would need an HTTP transport and token revocation (gap 5) first.
+
+How I checked: `test/mcp.test.js` (tools act as the token's user; a forged token is refused with no service call; a full group gives the API's message and no row), and `node mcp-server/check.mjs -- npm run --silent mcp` passes 12/12.

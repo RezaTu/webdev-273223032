@@ -12,7 +12,7 @@ Your hand-written MCP server lives in this folder. Write it in any language you 
 
 ## The two tools
 
-1. **`find_lecture`**: everyone writes this one. Input: `number` (1 to 10). It returns the title and topics of that lecture from `lectures.json`. A number outside the range is not a crash and not a protocol error: it is a result with `isError: true` and a readable message.
+1. **`find_lecture`**: everyone writes this one. Input: `number` (1 to 12). It returns the title and topics of that lecture from `lectures.json`. A number outside the range is not a crash and not a protocol error: it is a result with `isError: true` and a readable message.
 2. **One of your own**: anything useful that reads local data. Give it a description a model can choose by. Every tool needs one: the self-check applies the same rule to all of them, because a description is the only thing a model reads when it decides what to call.
 
 ## Where this goes next
@@ -37,10 +37,46 @@ node mcp-server/check.mjs -- npm run --silent mcp
 It prints one line per check. Fix the failures yourself: the agent may explain a message or review your handler, but it must not write the protocol code for you.
 
 ## How to start it
-<!-- The exact command, so the lecturer can run your server too. -->
+
+```bash
+npm run --silent mcp
+```
+
+Self-check: `node mcp-server/check.mjs -- npm run --silent mcp` (12/12). The handshake and the
+lecture tools need nothing else. The project tools (`list_open_groups`, `my_upcoming_sessions`,
+`join_study_group`) also need `DATABASE_URL`, `SESSION_SECRET` and an `MCP_TOKEN` in `.env`;
+create the token with `npm run mcp:token -- student@example.com`.
 
 ## Session transcript
-<!-- Paste one full session: initialize, the reply, tools/list, one good tools/call, one that fails. -->
+
+`got:` lines are the server's own log on stderr; every other line is a reply on stdout. The
+`tools/list` reply is shortened here (`…`); it lists all five tools.
+
+```text
+$ npm run --silent mcp
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"me","version":"1.0.0"}}}
+got: {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"me","version":"1.0.0"}}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25","capabilities":{"tools":{}},"serverInfo":{"name":"study-groups","version":"1.0.0"}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+got: {"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+got: {"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"find_lecture","description":"Return the title and topics of one course lecture by its number, 1 to 12. Use it when asked what a lecture covers. Returns one line of text.","inputSchema":{"type":"object","properties":{"number":{"type":"integer","description":"Lecture number, 1 to 12"}},"required":["number"]}},{"name":"list_lectures",…},{"name":"list_open_groups",…},{"name":"my_upcoming_sessions",…},{"name":"join_study_group",…}]}}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":5}}}
+got: {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":5}}}
+{"jsonrpc":"2.0","id":3,"result":{"content":[{"type":"text","text":"Lecture 5: What the agent built, part 1. Topics: HTTP, REST vs GraphQL, data modeling, ORM, layers"}],"isError":false}}
+{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":99}}}
+got: {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find_lecture","arguments":{"number":99}}}
+{"jsonrpc":"2.0","id":4,"result":{"content":[{"type":"text","text":"There is no lecture 99. The course has lectures 1 to 12."}],"isError":true}}
+^C
+```
 
 ## The description experiment
-<!-- Three sentences: what you changed in the description, whether the model chose the tool differently, and why you think so. -->
+
+<!-- TODO (Reza): run this yourself in the codespace, it needs your Gemini sign-in:
+     1. gemini, then /mcp: my-project is connected with its tools.
+     2. Ask "What does lecture 7 cover?" without naming the tool; allow find_lecture; /stats.
+     3. In server.js make the find_lecture description vague (e.g. "Lecture tool."),
+        restart gemini, ask the same question, /stats.
+     4. Replace this comment with three sentences: what you changed, whether the model chose
+        differently, and why you think so. Add both sessions to AGENT_LOG.md and USAGE.md. -->
