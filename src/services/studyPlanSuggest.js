@@ -56,7 +56,11 @@ export async function suggestStudyPlan(db, userId, groupId, input, options = {})
         signal.addEventListener('abort', () => reject(new Error('Model call timed out')), { once: true });
       }),
     ]);
-    if (!response.ok) return fallbackSuggestion();
+    if (!response.ok) {
+      // Status only: the prompt and the key never go to the log.
+      console.error(`model call refused: HTTP ${response.status}`);
+      return fallbackSuggestion();
+    }
     const payload = await response.json();
     const text = payload.candidates[0].content.parts.map((part) => part.text).join('');
     const parsed = parseJsonObject(text);
@@ -65,7 +69,8 @@ export async function suggestStudyPlan(db, userId, groupId, input, options = {})
       suggestion: { title: parsed.title.trim(), topics: parsed.topics.map((topic) => topic.trim()) },
       message: null,
     };
-  } catch {
+  } catch (error) {
+    console.error(`model call failed: ${error.message}`);
     return fallbackSuggestion();
   }
 }
