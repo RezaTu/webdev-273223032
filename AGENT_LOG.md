@@ -139,5 +139,6 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 - Kept: all of it. Removed: nothing yet.
 
 ## Exercise 4 · claims about the deployment that proved false
-- None found yet. TODO (Reza): after the Render deploy, note any claim that turned out wrong, or confirm that none did.
+- One: the earlier `READINESS.md` said Auto-Deploy "is set to After CI Checks Pass" as a standing fact. The rollback drill switched it to Off without any change on our side (Render warns about it on the confirm screen), so the claim was only true until the first rollback. It was set back by hand and the report now says so.
+- Checked and true: CI red on `582d14d` meant no deploy for that commit (Render Events), and the session created before a redeploy was still there afterwards.
 
