@@ -115,7 +115,7 @@ test('AC-7 the Gemini client sends the key in a header, never in the URL', async
   const client = createGeminiClient('secret-key', async (url, init) => { seen = { url, init }; return { ok: true }; });
   await client.generateContent('prompt', { signal: undefined });
   assert.doesNotMatch(seen.url, /secret-key/);
-  assert.match(seen.url, /gemini-2\.5-flash:generateContent$/);
+  assert.match(seen.url, /models\/gemini-3\.5-flash-lite:generateContent$/);
   assert.equal(seen.init.headers['x-goog-api-key'], 'secret-key');
   assert.equal(JSON.parse(seen.init.body).contents[0].parts[0].text, 'prompt');
 });
@@ -146,13 +146,13 @@ test('AC-7 without an injected client the real Gemini client is built, with MODE
     try {
       delete process.env.MODEL_NAME;
       assert.ok((await suggestStudyPlan(db, STUDENT, 1, input, { apiKey: 'k', fetchImpl })).suggestion);
-      process.env.MODEL_NAME = 'gemini-2.5-flash-lite';
+      process.env.MODEL_NAME = 'gemini-3.8-flash';
       assert.ok((await suggestStudyPlan(db, STUDENT, 1, input, { apiKey: 'k', fetchImpl })).suggestion);
     } finally {
       if (saved === undefined) delete process.env.MODEL_NAME; else process.env.MODEL_NAME = saved;
     }
-    assert.match(urls[0], /models\/gemini-2\.5-flash:generateContent/);
-    assert.match(urls[1], /models\/gemini-2\.5-flash-lite:generateContent/);
+    assert.match(urls[0], /models\/gemini-3\.5-flash-lite:generateContent/);
+    assert.match(urls[1], /models\/gemini-3\.8-flash:generateContent/);
     assert.equal(typeof createGeminiClient('k').generateContent, 'function');
   });
 });

@@ -140,5 +140,6 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 
 ## Exercise 4 · claims about the deployment that proved false
 - One: the earlier `READINESS.md` said Auto-Deploy "is set to After CI Checks Pass" as a standing fact. The rollback drill switched it to Off without any change on our side (Render warns about it on the confirm screen), so the claim was only true until the first rollback. It was set back by hand and the report now says so.
+- Two: the model feature assumed `gemini-2.5-flash` was still served. Google's deprecations page (read 2026-12-15) says it was retired on 2026-12-01 and its calls now go to `gemini-3.5-flash-lite`. The default now names `gemini-3.5-flash-lite`; `MODEL_NAME` can still pick another model.
 - Checked and true: CI red on `582d14d` meant no deploy for that commit (Render Events), and the session created before a redeploy was still there afterwards.
 

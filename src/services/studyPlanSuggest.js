@@ -5,7 +5,11 @@ export const AI_SUGGESTION_UNAVAILABLE =
   'AI suggestion unavailable—enter session details manually';
 
 // The only place in the code base that names the model provider.
-export function createGeminiClient(apiKey, fetchImpl = globalThis.fetch, model = 'gemini-2.5-flash') {
+// Default model: gemini-3.5-flash-lite. Google retired gemini-2.5-flash on 2026-12-01 and routes
+// its calls to this model, so naming it here keeps the code honest about what answers.
+export const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+
+export function createGeminiClient(apiKey, fetchImpl = globalThis.fetch, model = DEFAULT_MODEL) {
   return {
     async generateContent(prompt, { signal }) {
       return fetchImpl(

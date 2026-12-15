@@ -27,7 +27,7 @@ Study groups.
 <!-- Which model, which modality, and what it does for a user.
      Name three things or the check fails: the input it receives, the output it produces,
      and what happens when the model is slow, rate-limited or wrong. -->
-- Model: Gemini 2.5 Flash, text generation, called only from src/services/studyPlanSuggest.js.
+- Model: Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`), text generation, called only from src/services/studyPlanSuggest.js. Exercise 3 used Gemini 2.5 Flash; Google retired it on 1 December 2026 and now answers its calls with 3.5 Flash-Lite, so the default names that model. `MODEL_NAME` overrides it.
 - Input: The course name, group topic/description, and session duration entered by a group owner—never user passwords, emails, or personal student data.
 - Output: A suggested session agenda (title and 3 short study topics) pre-filled into the session creation form for the owner to edit before saving.
 - When it fails: If GEMINI_API_KEY is missing, the request times out after 5 seconds, or the API returns HTTP 429/5xx, the form fields stay empty with a visible message ("AI suggestion unavailable—enter session details manually"). Nothing is ever saved to sessions unless the owner clicks Save.

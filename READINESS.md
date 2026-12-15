@@ -21,10 +21,10 @@ How I checked: the same image ran locally against PostgreSQL 17: `curl -i localh
 | `PORT` | port the app listens on | set by Render; defaults to 3000 locally | no |
 | `PUBLIC_BASE_URL` | public address: Google redirect URI, and cookies get `Secure` when it is https | the Render URL | no |
 | `SEED_STUDENT_PASSWORD` | password of the two demo accounts, stored only as a bcrypt hash | chosen by me, typed into Render | yes |
-| `GOOGLE_CLIENT_ID` | Sign in with Google | Google Cloud console, Credentials | no (public in the redirect) |
-| `GOOGLE_CLIENT_SECRET` | Sign in with Google, used only on the server | Google Cloud console, Credentials | yes |
+| `GOOGLE_CLIENT_ID` | Sign in with Google | Google Cloud console, Google Auth Platform → Clients | no (public in the redirect) |
+| `GOOGLE_CLIENT_SECRET` | Sign in with Google, used only on the server | Google Cloud console, Google Auth Platform → Clients (shown once) | yes |
 | `GEMINI_API_KEY` | the AI agenda; empty means the fallback | aistudio.google.com | yes |
-| `MODEL_NAME` | which Gemini model, default `gemini-2.5-flash` | my choice | no |
+| `MODEL_NAME` | which Gemini model, default `gemini-3.5-flash-lite` | my choice; not set on Render | no |
 | `MCP_TOKEN` | the user the local MCP server acts as | `npm run mcp:token -- <email>` | yes |
 
 How I checked: `SESSION_SECRET= npm start` stops at once with exit code 1 and the last line `missing SESSION_SECRET: see .env.example` (also asserted in `test/app.test.js`); the same happens for `DATABASE_URL`. `.env.example` lists exactly the variables `src/config.js` and the services read, with placeholder values only. TODO(live): remove `SESSION_SECRET` in Render once, redeploy, and note that the log shows the same line.
@@ -87,8 +87,8 @@ How I checked: on the live site, signed in, the browser's Resource Timing entrie
 ## 8. Model feature
 
 - What leaves the app: only the course code, the group topic or description and the session length, in a prompt to Google's Gemini API (`src/services/studyPlanSuggest.js`). No name, email or user id is sent; the key travels in the `x-goog-api-key` header, not the URL. Only the group owner can trigger a call. How I checked: `test/studyPlanSuggest.test.js` asserts the prompt contains the course and no `@`, and that the key is not in the URL.
-- Cost of one call: Gemini 2.5 Flash paid tier lists $0.30 per 1M input tokens and $2.50 per 1M output tokens including thinking (ai.google.dev/gemini-api/docs/pricing, read on 2026-12-15). A call is about 150 input tokens and up to about 600 output and thinking tokens: 150 × $0.30/1M + 600 × $2.50/1M ≈ $0.0016, under a fifth of a cent. The free tier charges nothing.
-- When the provider is down: no key, a 5-second timeout, HTTP 429 or 5xx, or an answer that is not exactly a title plus three topics all give the same fallback, "AI suggestion unavailable—enter session details manually", and the session form still saves. How I checked: ran the app with no `GEMINI_API_KEY` and pressed Suggest agenda (screenshot `docs/ui/model-failed.png`); the timeout, 429, 5xx and nonsense answers are tested with a fake client. TODO(live): set the key in Render, try it, then remove the key and look again.
+- Cost of one call: Gemini 3.5 Flash-Lite (`gemini-3.5-flash-lite`, the default since Google retired `gemini-2.5-flash` on 2026-12-01) is free of charge on the free tier; the paid tier lists $0.30 per 1M input tokens and $2.50 per 1M output tokens including thinking (ai.google.dev/gemini-api/docs/pricing, read on 2026-12-15). A call is about 150 input tokens and up to about 600 output and thinking tokens: 150 × $0.30/1M + 600 × $2.50/1M ≈ $0.0016, under a fifth of a cent. The free tier charges nothing.
+- When the provider is down: no key, a 5-second timeout, HTTP 429 or 5xx, or an answer that is not exactly a title plus three topics all give the same fallback, "AI suggestion unavailable—enter session details manually", and the session form still saves. How I checked: ran the app with no `GEMINI_API_KEY` and pressed Suggest agenda (screenshot `docs/ui/model-failed.png`); the timeout, 429, 5xx and nonsense answers are tested with a fake client. On the live site (2026-12-15, 22:41 UTC), with no key value reaching the app, Suggest agenda as `student2@example.com` on their own group answered 200 with the fallback in 61 ms, and Render's log showed no model call. TODO(live): set the key in Render and try it.
 
 ## 9. MCP
 
