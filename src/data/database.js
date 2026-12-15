@@ -26,11 +26,20 @@ export async function connectDatabase(url = process.env.DATABASE_URL) {
     return wrapPglite(client);
   }
   return wrapPool(new pg.Pool({
-    connectionString: url,
+    connectionString: withExplicitSslMode(url),
     max: 5,
     connectionTimeoutMillis: 3000,
     idleTimeoutMillis: 30000,
   }));
+}
+
+// pg 8 already treats sslmode=require (and prefer, verify-ca) as verify-full, so the server
+// certificate is checked, but it prints a SECURITY WARNING at every start because pg 9 will make
+// require weaker. Neon's connection strings say require. Spelling out verify-full keeps today's
+// behaviour and a clean start-up log. A string that opts into libpq meanings is left alone.
+export function withExplicitSslMode(url) {
+  if (/[?&]uselibpqcompat=/i.test(url)) return url;
+  return url.replace(/([?&]sslmode=)(?:prefer|require|verify-ca)(?=[&#]|$)/, '$1verify-full');
 }
 
 export function wrapPglite(client) {
