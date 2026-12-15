@@ -2,15 +2,14 @@
   "name": "webdev-273223032",
   "version": "1.0.0",
   "type": "module",
-  "description": "This repository is your workspace for the whole course: Exercise 1 in `mcp-server/`, and your project (Exercises 2–5) in the rest of it. Everything runs in your browser through GitHub Codespaces, so nothing needs to be installed on your laptop.",
-  "main": "index.js",
-  "directories": {
-    "doc": "docs"
-  },
+  "description": "Study Groups: students create and join course study groups and plan study sessions.",
   "scripts": {
-    "start": "node src/server.js",
-    "test": "node --test",
-    "mcp": "node mcp-server/server.js"
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "migrate": "node --env-file-if-exists=.env scripts/migrate.mjs",
+    "test": "node --test \"test/*.test.js\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/services/**\" --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 \"test/*.test.js\" && node --test --experimental-test-coverage --test-coverage-include=\"src/**\" --test-coverage-lines=80 \"test/*.test.js\"",
+    "mcp": "node --env-file-if-exists=.env mcp-server/server.js",
+    "mcp:token": "node --env-file-if-exists=.env scripts/mcp-token.mjs"
   },
   "repository": {
     "type": "git",
@@ -24,6 +23,13 @@
   },
   "homepage": "https://github.com/RezaTu/webdev-273223032#readme",
   "dependencies": {
-    "bcryptjs": "^3.0.3"
+    "bcryptjs": "^3.0.3",
+    "pg": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22.9"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3"
   }
 }
