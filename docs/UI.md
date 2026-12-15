@@ -53,7 +53,7 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 - [x] **It shows when it failed,** and the rest of the screen still works.
   - how I checked: with no `GEMINI_API_KEY` set, Suggest agenda shows "AI suggestion unavailable—enter session details manually" and the session form below still saves ([screenshot](ui/model-failed.png)).
 - [x] **The user can tell the model's suggestion from a fact.** It is labelled as a suggestion, not presented as data the app knows.
-  - how I checked: a filled-in suggestion shows the badge "AI suggestion: check and edit before saving" above the session form, and nothing is saved until the owner presses Save session.
+  - how I checked: a filled-in suggestion shows the badge "AI suggestion: check and edit before saving" above the session form, and nothing is saved until the owner presses Save session. On the live site (2026-12-15, 23:18 UTC, key set in Render) Suggest agenda on "Web Development Lab Buddies" filled in "WD330 Pair Programming Session" and three agenda lines under that badge ([screenshot](ui/model-live-suggestion.jpg)).
 
 ## Decisions
 
@@ -78,6 +78,8 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 | Group page as owner | ![the group page](ui/group-owner.png) |
 | Group page at 380 px | ![the group page on a phone](ui/group-380px.png) |
 | Sign in | ![the sign-in page](ui/login.png) |
+| Model suggestion, live (`/groups/3` on Render) | ![a real suggestion on the live site](ui/model-live-suggestion.jpg) |
+| Sign in with Google button, live (`/login` on Render) | ![the live sign-in page with Google](ui/login-google-live.jpg) |
 
-Screenshots taken from the app running locally (in-memory database, seeded accounts) in headless Chrome.
+Screenshots taken from the app running locally (in-memory database, seeded accounts) in headless Chrome, except the two marked live, taken on the Render deployment on 2026-12-15.
 <!-- TODO (Reza): retake one or two on the live Render URL if the assistant asks for it. -->

@@ -129,6 +129,7 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
   - The session form had no Save button, time or place, so the AI suggestion could never become a session.
   - The Docker build could not reach npm from inside this agent's own sandbox (a TLS-intercepting proxy); the image was verified with a local-only copy of the Dockerfile that trusts that proxy's CA. The committed Dockerfile is unchanged by that and builds normally in CI and on Render.
 - Changed by hand: TODO (Reza): read the diff (`git diff 7db5e12 HEAD`) and write here what you changed or would change.
+- Optional part, live (2026-12-15, 23:00 to 23:22 UTC): the agent filled in the Google Auth Platform forms in the browser pane (project `study-groups`, audience External in Testing, my Gmail as the only test user, web client with the Render callback as redirect URI). I accepted Google's and AI Studio's terms myself, and copied the client secret and the Gemini key into Render myself; neither passed through the agent. Result: Google sign-in and the AI agenda both work on the live site (READINESS §6 and §8).
 
 ## What the agent did that I did not ask for (Exercise 3 feature, slice 3)
 - Rewrote every route file into a route table (`src/app.js`, `src/routes/api.js`, `src/routes/pages.js`, `src/routes/health.js`) instead of adding to the old `membership.js` and `groups.js`; the old files are deleted.
