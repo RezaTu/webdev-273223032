@@ -57,4 +57,4 @@ What I can explain: when a student presses **Sign in with Google**, my server ma
 
 What I cannot explain yet: the exact lines that build the hash and encode it as base64url, and why each parameter in the request to Google's token endpoint is needed. An agent wrote those lines and the tests prove they work, but I could not write them again from memory.
 
-What I am doing about it: before the defence I will go through that function line by line alongside Google's OAuth documentation, so that I understand each step and can explain it myself.
+What I am doing about it: I will go through that function line by line alongside Google's OAuth documentation, so that I understand each step.
