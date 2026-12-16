@@ -75,19 +75,28 @@ export async function removeGroupMember(db, ownerUserId, groupId, targetUserId) 
   return { removed: true };
 }
 
+// Anyone can join an open group, so membership alone must not hand out addresses (R1).
+// Only the owner, who manages the group, sees every member's e-mail; another member sees
+// their own address and only the role of everyone else.
+function visibleMembers(members, userId, isOwner) {
+  if (isOwner) return members;
+  return members.map((m) => ({ ...m, email: m.id === userId ? m.email : null }));
+}
+
 // Group details for a signed-in student. The member list is shown to members only.
 export async function getGroupDetails(db, userId, groupId) {
   const group = await requireGroup(db, groupId);
   const isMember = Boolean(await findMembership(db, userId, groupId));
+  const isOwner = group.owner_id === userId;
   return {
     id: group.id,
     title: group.title,
     course_code: group.course_code,
     description: group.description,
     capacity: group.capacity,
-    isOwner: group.owner_id === userId,
+    isOwner,
     isMember,
-    members: isMember ? await findMembers(db, groupId) : [],
+    members: isMember ? visibleMembers(await findMembers(db, groupId), userId, isOwner) : [],
   };
 }
 

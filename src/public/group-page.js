@@ -74,7 +74,7 @@
         actions.append(remove);
       }
       return el('li', { class: 'item' },
-        el('h3', { text: member.email }),
+        el('h3', { text: member.email ?? (member.is_owner ? 'Group owner' : 'Another member') }),
         member.is_owner ? el('span', { class: 'badge', text: 'Owner' }) : null,
         actions);
     }));
