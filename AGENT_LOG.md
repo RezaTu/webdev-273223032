@@ -144,3 +144,16 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 - Two: the model feature assumed `gemini-2.5-flash` was still served. Google's deprecations page (read 2026-12-15) says it was retired on 2026-12-01 and its calls now go to `gemini-3.5-flash-lite`. The default now names `gemini-3.5-flash-lite`; `MODEL_NAME` can still pick another model.
 - Checked and true: CI red on `582d14d` meant no deploy for that commit (Render Events), and the session created before a redeploy was still there afterwards.
 
+## 2026-12-16 · Gemini CLI: description experiment, run 1 (original description)
+- Goal: check that Gemini CLI finds my MCP server and picks `find_lecture` by itself.
+- Delegated: answering "What does lecture 7 cover?" with the tools of `my-project`, without naming a tool.
+- Checkpoints: trusted the folder, so Gemini CLI reads `.gemini/settings.json`; `/mcp` showed `my-project` ready with 5 tools; Gemini asked to run `find_lecture` and I allowed it once; `/stats model` (USAGE.md, run 1).
+- Went wrong: in the codespace, `git pull` first refused because of old uncommitted changes (stashed with `git stash push --include-untracked`), and my first `export GEMINI_API_KEY=` held the placeholder text instead of the key. On Auto, Gemini CLI first tried the Pro models, which the free key has no quota for, so it switched; gemini-3.8-flash answered.
+- Changed by hand: nothing.
+
+## 2026-12-16 · Gemini CLI: description experiment, run 2 (vague description)
+- Goal: see whether a vague tool description changes which tool the model picks.
+- Delegated: the same question, with only the description of `find_lecture` changed to "Lecture tool." in `mcp-server/server.js`.
+- Checkpoints: `/mcp desc` showed the new description; Gemini still called `find_lecture(number: 7)`, and my server answered "Lecture 7: Evaluating output. Topics: Non-determinism, false positives, when to trust it"; `/stats model` (USAGE.md, run 2).
+- Went wrong: the first try failed with "fetch failed sending request" (a network error before any answer). On the second, the free tier's rate limit for gemini-3.8-flash refused 19 of 20 requests, so the model's final reply after the tool result never arrived; the tool call itself had already happened.
+- Changed by hand: I changed the description for the experiment and put it back with `git checkout -- mcp-server/server.js`.
