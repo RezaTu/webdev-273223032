@@ -48,4 +48,13 @@ Two agent passes, both read-only: pass A (skeptical reviewer prompt) and pass B 
 
 ## Replies to the review of my project
 
-Waiting for the review of my project (RezaTu/webdev-273223032) from howrangx: no REVIEW.md in their repository yet on 2026-12-16.
+Review by howrangx at commit 63e7759 (howrangx/webdev-273223029, REVIEW.md). I repeated each check on my own copy before answering.
+
+| ID | Reply | Evidence |
+|---|---|---|
+| R1 | **Fixed** (the e-mail part) in `aec241a`, failing test first in `a3276f0`. **Disputed** (the instant-join part). | Reproduced: as `student2`, `GET /api/groups/1` returned `student@example.com`. Now only the owner, who removes members, gets every address; another member gets their own address and only the role of the others ("Group owner", "Another member"). Test "R1 a member who is not the owner does not get the other members' e-mail addresses". Joining an open group without approval is the behaviour `SPEC.md` asks for in AC-2, so it stays; with the fix, joining no longer collects anyone's address. |
+| R2 | **Fixed** in `238c799`, failing test first in `ff6370c`. | Reproduced: a cookie copied before `POST /logout` still got 200 from `GET /api/me`. Sign-out now stores a SHA-256 hash of the token in `revoked_sessions` (`migrations/004_revoked_sessions.sql`) until it would expire, and `getSessionUser` refuses it. Test "R2 signing out ends the session: the same cookie is refused afterwards" now gets 401. |
+| R3 | Confirmed, not fixed in this round. | Reproduced: the agenda is not in the request body and the `sessions` table has no column for it. Next step: add the column and save it, or remove the field. |
+| R4 | Confirmed, not fixed in this round. | `src/services/studyPlanSuggest.js` reads `GEMINI_API_KEY` and `MODEL_NAME` itself. Low risk: a missing key only gives the fallback. Next step: pass both in from `src/config.js`. |
+| R5 | Confirmed, not fixed in this round. | No code reads `muted`. Next step: hide the control or label it as a saved preference until notifications exist. |
+| R6 | Disputed (the reviewer also marked it a false positive). | `GET /health` returns only `{"status":"ok","db":"ok"}` or an error with no details, and Render's health check needs it without a session. |

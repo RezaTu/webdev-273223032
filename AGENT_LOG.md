@@ -171,3 +171,11 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 - Checkpoints: re-located every cited line by hand; triaged each finding as confirmed, false positive or unsure (REVIEW.md, precision 70%).
 - Went wrong: several cited line numbers did not exist (for example googleAuth.js:535 in a 95-line file); the findings themselves were mostly right. Three were false positives (R6, R10, R11).
 - Changed by hand: nothing.
+
+## 2026-12-16 · Exercise 5 part B: fixing R1 and R2 with Claude Code
+- Goal: fix the two most serious findings from howrangx's review of my project, test first.
+- Delegated: reproducing R1 to R6 on a local copy (PGlite), writing a failing test for R1 and R2, committing each test alone, then the fixes, the replies in REVIEW.md and these log rows.
+- Checkpoints: each test failed for the reported reason before its fix (R1: another member's address in the response; R2: 200 instead of 401); `git diff test/` showed only added tests; `npm test` 73/73 and `npm run coverage` with no threshold warning; `node checks/ex5.mjs` 16/16. The test commits were pushed alone first so CI went red.
+- Went wrong: the first R2 fix left one branch of `endSession` (sign-out with no valid cookie) uncovered, so the service coverage gate failed at 99%; an extra R2 test for that case fixed it. `checks/ex4.mjs` cannot reach the live site from the sandbox, so the live checks were done in a browser.
+- Changed by hand: nothing.
+
