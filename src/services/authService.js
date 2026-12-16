@@ -8,6 +8,7 @@ import {
   linkGoogleAccount,
   setPasswordHashIfMissing,
 } from '../data/userData.js';
+import { insertRevokedSession, isSessionRevoked } from '../data/revokedSessionData.js';
 
 export const SEEDED_STUDENT_EMAILS = ['student@example.com', 'student2@example.com'];
 export const SESSION_COOKIE = 'study_session';
@@ -52,6 +53,10 @@ export function createSessionToken(userId, secret, lifetimeSeconds = SESSION_LIF
 }
 
 export function verifySessionToken(token, secret) {
+  return readSessionToken(token, secret)?.userId ?? null;
+}
+
+function readSessionToken(token, secret) {
   if (typeof token !== 'string') return null;
   const [userIdText, expiresAtText, signature, ...rest] = token.trim().split('.');
   if (!userIdText || !expiresAtText || !signature || rest.length > 0) return null;
@@ -60,7 +65,11 @@ export function verifySessionToken(token, secret) {
   const expiresAt = Number(expiresAtText);
   if (!Number.isSafeInteger(userId) || userId < 1) return null;
   if (!Number.isSafeInteger(expiresAt) || expiresAt <= Math.floor(Date.now() / 1000)) return null;
-  return userId;
+  return { userId, expiresAt };
+}
+
+function tokenHash(token) {
+  return createHash('sha256').update(token.trim()).digest('hex');
 }
 
 export function createSessionCookie(userId, secret, secure = false) {
@@ -79,9 +88,22 @@ export function readCookie(cookieHeader, name) {
   return found ? found.slice(prefix.length) : null;
 }
 
+// A signed-out token is refused even though its signature and expiry are still good (R2).
 export async function getSessionUser(db, cookieHeader, secret) {
-  const userId = verifySessionToken(readCookie(cookieHeader, SESSION_COOKIE), secret);
-  return userId === null ? null : findById(db, userId);
+  const token = readCookie(cookieHeader, SESSION_COOKIE);
+  const session = readSessionToken(token, secret);
+  if (!session || await isSessionRevoked(db, tokenHash(token))) return null;
+  return findById(db, session.userId);
+}
+
+// Sign-out: remember the token as revoked until it would have expired anyway, so a copy
+// of the cookie stops working too, not just the browser that clicked "Sign out".
+export async function endSession(db, cookieHeader, secret) {
+  const token = readCookie(cookieHeader, SESSION_COOKIE);
+  const session = readSessionToken(token, secret);
+  if (!session) return false;
+  await insertRevokedSession(db, tokenHash(token), session.expiresAt);
+  return true;
 }
 
 // MCP: the token in MCP_TOKEN is a signed session token, minted by `npm run mcp:token`.

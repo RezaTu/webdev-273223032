@@ -337,3 +337,11 @@ test('R2 signing out ends the session: the same cookie is refused afterwards', a
     assert.equal((await app.request('/sessions', { headers })).status, 302);
   });
 });
+
+test('R2 signing out without a valid session still redirects and records nothing', async () => {
+  await withApp(async ({ app, db }) => {
+    const res = await app.request('/logout', { method: 'POST', headers: { Cookie: 'study_session=forged.token.value' } });
+    assert.equal(res.status, 303);
+    assert.equal(await count(db, 'revoked_sessions'), 0);
+  });
+});

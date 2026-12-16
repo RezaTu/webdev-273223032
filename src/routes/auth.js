@@ -4,6 +4,7 @@ import {
   completeGoogleSignIn,
   createGoogleAuthorization,
   createSessionCookie,
+  endSession,
   packOAuthCookie,
   readCookie,
   stateMatches,
@@ -52,7 +53,8 @@ export const authRoutes = [
   {
     method: 'POST',
     path: '/logout',
-    async handler({ res, config }) {
+    async handler({ req, res, db, config }) {
+      await endSession(db, req.headers.cookie, config.sessionSecret);
       redirect(res, '/login', 303, { 'Set-Cookie': clearSessionCookie(config.secureCookies) });
     },
   },
