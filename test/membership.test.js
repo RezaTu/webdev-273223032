@@ -237,3 +237,24 @@ test('AC-5 editGroup refuses an empty title and an unknown group', async () => {
     await assert.rejects(editGroup(db, STUDENT, 999, 'x'), NotFoundError);
   });
 });
+
+// ---- Exercise 5 review findings ---------------------------------------------------------
+
+test('R1 a member who is not the owner does not get the other members\' e-mail addresses', async () => {
+  await withApp(async ({ app }) => {
+    // Group 1 is owned by student@example.com; student2@example.com is a member.
+    const res = await app.request('/api/groups/1', { as: STUDENT2 });
+    assert.equal(res.status, 200);
+    const group = await res.json();
+    assert.equal(group.isMember, true);
+    assert.equal(group.isOwner, false);
+    assert.ok(!JSON.stringify(group).includes('student@example.com'), 'another member\'s e-mail leaked');
+    // They still see themselves in the list (AC-2), and how many members there are.
+    assert.equal(group.members.length, 2);
+    assert.ok(group.members.some((m) => m.email === 'student2@example.com'));
+
+    // The owner, who can remove members, still sees every address.
+    const owner = await (await app.request('/api/groups/1', { as: STUDENT })).json();
+    assert.deepEqual(owner.members.map((m) => m.email).sort(), ['student2@example.com', 'student@example.com'].sort());
+  });
+});
