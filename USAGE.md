@@ -9,6 +9,8 @@ One row per agent session. In Gemini CLI, type `/stats` before you quit and copy
 | 2026-12-15 | Claude Code (Opus 5.5), remote session: Exercises 3 and 4 completion | not shown in this session | not shown in this session | — | — |
 | 2026-12-16 | Gemini CLI 0.73 (gemini-3.8-flash, router gemini-3-flash-preview), Exercise 1 description experiment, run 1: original description | 17,947 (+10,175 cached) | 92 (+613 thinking) | — | $0.016 |
 | 2026-12-16 | Gemini CLI 0.73 (gemini-3.8-flash, router gemini-3.5-flash-lite), Exercise 1 description experiment, run 2: vague description | 8,030 (+11,486 cached) | 92 (+1,157 thinking) | — | $0.0077 |
+| 2026-12-16 | Claude Code (Claude Opus 5.5), Exercise 5 review of howrangx/webdev-273223029, pass A (skeptical reviewer) and the manual checks | not shown | not shown | — | not shown |
+| 2026-12-16 | Claude Code subagent (Claude Sonnet 5.5), Exercise 5 review, pass B (attacker view), fresh session | 108,512 (input and output together, no split shown) | — | — | not shown |
 
 Token totals are aggregated from this session's recorded model usage, not from the IDE `/stats` command; list-price cost is unavailable for these model identifiers.
 

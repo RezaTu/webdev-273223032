@@ -157,3 +157,17 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 - Checkpoints: `/mcp desc` showed the new description; Gemini still called `find_lecture(number: 7)`, and my server answered "Lecture 7: Evaluating output. Topics: Non-determinism, false positives, when to trust it"; `/stats model` (USAGE.md, run 2).
 - Went wrong: the first try failed with "fetch failed sending request" (a network error before any answer). On the second, the free tier's rate limit for gemini-3.8-flash refused 19 of 20 requests, so the model's final reply after the tool result never arrived; the tool call itself had already happened.
 - Changed by hand: I changed the description for the experiment and put it back with `git checkout -- mcp-server/server.js`.
+
+## 2026-12-16 · Exercise 5 pass A and manual review with Claude Code
+- Goal: review my colleague's project (howrangx/webdev-273223029 at 6dfd3d8) as an attacker, read-only, and write REVIEW.md.
+- Delegated: running the colleague's app on a throwaway copy with its own Postgres container, pass A with the skeptical-reviewer prompt, the four areas agents miss (MCP, authorization on writes, model feature, docs/UI.md), and drafting REVIEW.md.
+- Checkpoints: nothing pushed to the colleague's repository and no request sent to their live site; two test accounts on the copy; every row in REVIEW.md has a request, a measured result or a file and line that was opened by hand.
+- Went wrong: `docker build` could not download npm packages through the sandbox proxy, so the same code ran with `npm start` against the same database container. Piping MCP calls with stdin closed made every tool fail, which turned out to be a real finding (R16).
+- Changed by hand: TODO (Reza): say whether you changed any verdict or severity in REVIEW.md after reading it.
+
+## 2026-12-16 · Exercise 5 pass B with a fresh Claude session
+- Goal: a second, independent pass that never saw pass A.
+- Delegated: the attacker-view prompt (every HTTP route and MCP tool, who may call it, whose data, ownership check) to a new Claude session on Claude Sonnet 5.5, read-only, answer saved to /tmp/pass-b.md.
+- Checkpoints: re-located every cited line by hand; triaged each finding as confirmed, false positive or unsure (REVIEW.md, precision 70%).
+- Went wrong: several cited line numbers did not exist (for example googleAuth.js:535 in a 95-line file); the findings themselves were mostly right. Three were false positives (R6, R10, R11).
+- Changed by hand: nothing.
