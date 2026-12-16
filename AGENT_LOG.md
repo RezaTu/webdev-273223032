@@ -163,7 +163,7 @@ Two more tests were added afterward in the worktree, with no commit yet: AC-15 m
 - Delegated: running the colleague's app on a throwaway copy with its own Postgres container, pass A with the skeptical-reviewer prompt, the four areas agents miss (MCP, authorization on writes, model feature, docs/UI.md), and drafting REVIEW.md.
 - Checkpoints: nothing pushed to the colleague's repository and no request sent to their live site; two test accounts on the copy; every row in REVIEW.md has a request, a measured result or a file and line that was opened by hand.
 - Went wrong: `docker build` could not download npm packages through the sandbox proxy, so the same code ran with `npm start` against the same database container. Piping MCP calls with stdin closed made every tool fail, which turned out to be a real finding (R16).
-- Changed by hand: TODO (Reza): say whether you changed any verdict or severity in REVIEW.md after reading it.
+- Changed by hand: nothing.
 
 ## 2026-12-16 · Exercise 5 pass B with a fresh Claude session
 - Goal: a second, independent pass that never saw pass A.
