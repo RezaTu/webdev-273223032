@@ -19,7 +19,7 @@ import {
   verifySessionToken,
 } from '../src/services/authService.js';
 import {
-  PASSWORD, SECRET, STUDENT, closeTemplate, count, withApp, withDb,
+  PASSWORD, SECRET, STUDENT, closeTemplate, cookie, count, withApp, withDb,
 } from './helpers.js';
 
 after(closeTemplate);
@@ -319,4 +319,21 @@ test('the Google callback answers 401 when Google refuses and 503 when it is unr
       assert.equal(res.status, status);
     }, { config: { googleClientId: 'cid', googleClientSecret: 'cs' }, googleFetch });
   }
+});
+
+// ---- Exercise 5 review findings ---------------------------------------------------------
+
+test('R2 signing out ends the session: the same cookie is refused afterwards', async () => {
+  await withApp(async ({ app }) => {
+    const headers = { Cookie: cookie(STUDENT) };
+    assert.equal((await app.request('/api/me', { headers })).status, 200);
+
+    const logout = await app.request('/logout', { method: 'POST', headers });
+    assert.equal(logout.status, 303);
+
+    // A copy of the cookie taken before sign-out must not work any more.
+    const after = await app.request('/api/me', { headers });
+    assert.equal(after.status, 401);
+    assert.equal((await app.request('/sessions', { headers })).status, 302);
+  });
 });
