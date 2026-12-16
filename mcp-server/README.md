@@ -73,10 +73,4 @@ got: {"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"find_lectur
 
 ## The description experiment
 
-<!-- TODO (Reza): run this yourself in the codespace, it needs your Gemini sign-in:
-     1. gemini, then /mcp: my-project is connected with its tools.
-     2. Ask "What does lecture 7 cover?" without naming the tool; allow find_lecture; /stats.
-     3. In server.js make the find_lecture description vague (e.g. "Lecture tool."),
-        restart gemini, ask the same question, /stats.
-     4. Replace this comment with three sentences: what you changed, whether the model chose
-        differently, and why you think so. Add both sessions to AGENT_LOG.md and USAGE.md. -->
+I changed only the description of `find_lecture`, from "Return the title and topics of one course lecture by its number, 1 to 12. Use it when asked what a lecture covers. Returns one line of text." to "Lecture tool.", and asked Gemini CLI (gemini-3.8-flash) "What does lecture 7 cover?" again. The model did not choose differently: it still called `find_lecture` with `number: 7`, and my server answered with the title and topics of lecture 7. I think the tool name `find_lecture` and its `number` parameter, whose schema still says "Lecture number, 1 to 12", told the model enough, and none of the other four tools fits a question about one lecture, so a vague description would matter more if two tools looked alike.

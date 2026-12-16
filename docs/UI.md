@@ -23,11 +23,11 @@ the text is readable, and nothing jumps around while it loads.
 A screen that only handles "it worked" is a screen that lies to the user on the day it matters.
 
 - [x] **Loading.** Something tells the user the app is working, within about 100 ms.
-  - how I checked: throttled `/api/sessions` by 4 s and reloaded `/sessions`: two skeleton cards and a screen-reader status appear at once ([screenshot](ui/sessions-loading.png)).
+  - how I checked: throttled `/api/sessions` by 4 s and reloaded `/sessions`: two skeleton cards and a screen-reader status appear at once ([screenshot](ui/sessions-loading.png)). On the live site, with the data requests held for 6 s, the same placeholders showed ([live screenshot](ui/sessions-loading-live.jpg)).
 - [x] **Empty.** The screen says what this list is for and what to do next, instead of showing nothing.
   - how I checked: signed in as an account with no groups: `/sessions` says there are no upcoming sessions, explains why, and links to Browse study groups ([screenshot](ui/sessions-empty.png)).
 - [x] **Error.** A sentence a person can read. Never a raw JSON body, never a stack trace, never just "Error".
-  - how I checked: made `/api/sessions` fail (network disconnected) and reloaded: "Your sessions could not be loaded", one readable sentence and a Try again button, no JSON ([screenshot](ui/sessions-error.png)).
+  - how I checked: made `/api/sessions` fail (network disconnected) and reloaded: "Your sessions could not be loaded", one readable sentence and a Try again button, no JSON ([screenshot](ui/sessions-error.png)). On the live site, with the data requests failing, the page said "The server could not be reached. Check your connection and try again.", and Try again recovered once the requests worked ([live screenshot](ui/sessions-error-live.jpg)).
 - [x] **Success.** The user can see that what they did took effect, without reloading the page to find out.
   - how I checked: joined a group on `/groups` and scheduled a session on `/groups/1`: a green status line ("You joined …", "Scheduled …") appears and the list updates without a reload.
 
@@ -80,6 +80,7 @@ A screen that only handles "it worked" is a screen that lies to the user on the 
 | Sign in | ![the sign-in page](ui/login.png) |
 | Model suggestion, live (`/groups/3` on Render) | ![a real suggestion on the live site](ui/model-live-suggestion.jpg) |
 | Sign in with Google button, live (`/login` on Render) | ![the live sign-in page with Google](ui/login-google-live.jpg) |
+| Loading, live (`/sessions` on Render) | ![the live loading state](ui/sessions-loading-live.jpg) |
+| Error, live (`/sessions` on Render) | ![the live error state](ui/sessions-error-live.jpg) |
 
-Screenshots taken from the app running locally (in-memory database, seeded accounts) in headless Chrome, except the two marked live, taken on the Render deployment on 2026-12-15.
-<!-- TODO (Reza): retake one or two on the live Render URL if the assistant asks for it. -->
+Screenshots taken from the app running locally (in-memory database, seeded accounts) in headless Chrome, except the four marked live, taken on the Render deployment on 2026-12-15 and 2026-12-16 (the signed-in address in the header is covered).
